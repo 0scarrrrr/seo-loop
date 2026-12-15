@@ -1,0 +1,9 @@
+{
+  "propiedad": "sc-domain:tarotyastros.es",
+  "dominio": "https://tarotyastros.es",
+  "sitemap": "/sitemap.xml",
+  "modo": "activo",
+  "idioma_informe": "es",
+  "max_inspeccion": 300,
+  "extras": [{"propiedad": "sc-domain:tarotandastra.com", "dominio": "https://tarotandastra.com", "carpeta": "gsc-en"}]
+}

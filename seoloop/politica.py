@@ -87,8 +87,8 @@ def indice_md(sitio: Sitio, hoy: dt.date, config_ruta: str, cambios_ruta: str) -
          f"| Política (qué se puede hacer hoy) | `{config_ruta}` → `politica`; resumen: `seoloop politica` |",
          f"| Registro de cambios con efecto SEO | `{cambios_ruta}` (una línea JSON por cambio) |",
          "| Datos de Search Console | rama `datos-seo`: `gsc/resumen.md`, `gsc/hallazgos.json`, `gsc/paginas_diario.csv` (`git fetch origin datos-seo && git show origin/datos-seo:gsc/resumen.md`) |"]
-    for d in p.get("documentos", []):
-        L.append(f"| Reglas y plan propios del repo | `{d}` |")
+    if p.get("documentos"):
+        L.append("| Reglas y plan propios del repo (mandan) | " + ", ".join(f"`{d}`" for d in p["documentos"]) + " |")
     L += ["| Estándar común | github.com/0scarrrrr/seo-loop (`docs/politica.md`, `docs/flujo.md`) |", "",
           "## 2. Cómo trabajar (en este orden)",
           "1. Lee los documentos de la tabla: **mandan sobre cualquier hallazgo del análisis**.",

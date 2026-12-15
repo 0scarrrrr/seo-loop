@@ -1,0 +1,19 @@
+[project]
+name = "seoloop"
+version = "0.1.0"
+description = "Ciclo SEO medible a partir de Google Search Console: exportar, analizar, medir."
+requires-python = ">=3.10"
+dependencies = ["google-auth>=2", "requests>=2"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+seoloop = "seoloop.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["seoloop"]

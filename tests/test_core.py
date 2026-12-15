@@ -1,0 +1,72 @@
+import datetime as dt
+import json
+
+from seoloop import analyze, config, export, measure
+
+
+def sitio(**kw):
+    return config.Sitio(propiedad="sc-domain:x.com", dominio="https://x.com", **kw)
+
+
+FILAS = [
+    {"query": "a", "page": "https://x.com/es/uno", "clicks": 0, "impressions": 100, "ctr": 0, "position": 6.0},
+    {"query": "b", "page": "https://x.com/en/dos", "clicks": 1, "impressions": 40, "ctr": 0.025, "position": 30.0},
+    {"query": "c", "page": "https://x.com/", "clicks": 0, "impressions": 20, "ctr": 0, "position": 8.0},
+]
+
+
+def test_resumen_con_segmentos_e_idioma():
+    s = sitio(segmentos={"es": "^/es/", "en": "^/en/"}, idioma_informe="en")
+    md = analyze.resumen_md(s, "2026-12-15", FILAS, ["/es/uno", "/en/dos", "/nuevo"], {})
+    assert "First page with low CTR" in md and "`/es/uno`" in md
+    assert "**es** · 1 p." in md
+    assert "`/nuevo`" in md  # sin impresiones
+    assert "Little data" not in md
+
+
+def test_aviso_pocos_datos():
+    md = analyze.resumen_md(sitio(), "2026-12-15", FILAS[:1][:0] or [{**FILAS[0], "impressions": 5}], [], {})
+    assert "casi todo es ruido" in md
+
+
+def test_config_rechaza_claves_desconocidas(tmp_path):
+    p = tmp_path / "c.json"
+    p.write_text(json.dumps({"propiedad": "p", "dominio": "https://x.com/", "typo": 1}))
+    try:
+        config.cargar(p)
+    except ValueError as e:
+        assert "typo" in str(e)
+    else:
+        raise AssertionError
+
+
+def test_config_mezcla_umbrales(tmp_path):
+    p = tmp_path / "c.json"
+    p.write_text(json.dumps({"propiedad": "p", "dominio": "https://x.com/", "umbrales": {"ctr_bajo": 0.05}}))
+    s = config.cargar(p)
+    assert s.dominio == "https://x.com" and s.umbrales["ctr_bajo"] == 0.05 and s.umbrales["min_impr_ctr"] == 30
+
+
+def test_muestra_estable_y_acotada():
+    rutas = [f"/p{i}" for i in range(1000)]
+    m = export.muestra(rutas, 100)
+    assert len(m) == 100 and m == export.muestra(rutas, 100) and m[0] == "/p0"
+    assert export.muestra(rutas[:5], 100) == rutas[:5]
+
+
+def test_acumular_csv_no_duplica(tmp_path):
+    f = tmp_path / "d.csv"
+    fila = [{"date": "2026-12-01", "page": "https://x.com/a", "clicks": 1, "impressions": 10, "position": 3.0}]
+    export.acumular_csv(f, fila)
+    export.acumular_csv(f, fila)
+    assert len(f.read_text().strip().splitlines()) == 2
+
+
+def test_medir_ventanas():
+    cambio = dt.date(2026, 12, 15)
+    filas = [{"fecha": str(cambio - dt.timedelta(days=i)), "pagina": "/a", "clics": 1, "impresiones": 10, "posicion": 5}
+             for i in range(1, 15)]
+    filas += [{"fecha": str(cambio + dt.timedelta(days=3 + i)), "pagina": "/a", "clics": 2, "impresiones": 10, "posicion": 4}
+              for i in range(14)]
+    r = measure.antes_despues(filas, "/a", cambio)
+    assert r["antes"]["impresiones"] == 140 and r["despues"]["clics"] == 28 and r["fiable"]

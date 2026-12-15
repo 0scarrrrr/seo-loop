@@ -1,0 +1,9 @@
+{
+  "propiedad": "sc-domain:asistencia-tributaria.cat",
+  "dominio": "https://www.asistencia-tributaria.cat",
+  "sitemap": "/sitemap.xml",
+  "modo": "activo",
+  "idioma_informe": "es",
+  "umbrales": {"min_impr_ctr": 10, "min_impr_pos": 5, "min_impr_medir": 20, "dias_ventana": 28},
+  "segmentos": {"catala": "^/(?!es/|en/)", "castellano": "^/es/", "ingles": "^/en/"}
+}

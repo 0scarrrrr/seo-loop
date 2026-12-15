@@ -1,0 +1,13 @@
+{
+  "propiedad": "sc-domain:cartografo.app",
+  "dominio": "https://cartografo.app",
+  "sitemap": "/sitemap.xml",
+  "modo": "congelado",
+  "idioma_informe": "es",
+  "max_inspeccion": 400,
+  "umbrales": {"min_impr_ctr": 50, "min_impr_pos": 20},
+  "segmentos": {
+    "es": "^/es/", "en": "^/en/", "pt": "^/pt/", "fr": "^/fr/", "de": "^/de/", "it": "^/it/", "nl": "^/nl/", "pl": "^/pl/",
+    "otros-idiomas-noindex": "^/(?!es/|en/|pt/|fr/|de/|it/|nl/|pl/)[a-z]{2}/"
+  }
+}

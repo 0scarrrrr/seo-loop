@@ -1,6 +1,6 @@
 name: SEO · datos de Search Console
 # Plantilla: cópiala a .github/workflows/seo-gsc.yml del repo del sitio (y pon `seo.config.json` en su raíz).
-# Secreto necesario: GSC_SERVICE_ACCOUNT_JSON. Guarda los datos en la rama huérfana `datos-seo`, que los agentes leen sin credenciales.
+# Secreto necesario: GSC_SERVICE_ACCOUNT_JSON (el repo del paquete es público: no hace falta token). Guarda los datos en la rama huérfana `datos-seo`, que los agentes leen sin credenciales.
 on:
   schedule:
     - cron: "17 6 * * 1"
@@ -24,8 +24,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install "git+https://x-access-token:${{ secrets.SEOLOOP_TOKEN }}@github.com/0scarrrrr/seo-loop.git"
-        # El repo del paquete es privado: SEOLOOP_TOKEN = token de solo lectura. Si lo publicas, basta con la URL pública.
+      - run: pip install "git+https://github.com/0scarrrrr/seo-loop.git"
       - name: Traer datos previos de la rama datos-seo
         run: git fetch origin datos-seo:datos-seo 2>/dev/null && git worktree add /tmp/datos datos-seo || mkdir -p /tmp/datos
       - name: Exportar

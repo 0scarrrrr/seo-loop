@@ -11,7 +11,7 @@ Claude (o personas) desde el repo de cada sitio. Extraído de `web-tarot` (tarot
 ## Uso en un sitio
 1. Copia `examples/<sitio>.seo.config.json` a `seo.config.json` en la raíz del repo del sitio y ajústalo.
 2. Añade la cuenta de servicio como usuaria (Restringido basta) en Search Console → Ajustes → Usuarios y permisos.
-3. Copia `workflows/gsc-export.yml` a `.github/workflows/seo-gsc.yml` y crea los secretos `GSC_SERVICE_ACCOUNT_JSON` y `SEOLOOP_TOKEN`.
+3. Copia `workflows/gsc-export.yml` a `.github/workflows/seo-gsc.yml` y crea el secreto `GSC_SERVICE_ACCOUNT_JSON`.
 4. Lanza el workflow a mano (con `desde` para rellenar el histórico). Los agentes leen la rama `datos-seo`.
 
 `modo: congelado` en la config significa que los roles de contenido no abren PR (solo análisis y avisos); lo lee el manual de roles.

@@ -2,12 +2,64 @@
   "propiedad": "sc-domain:cartografo.app",
   "dominio": "https://cartografo.app",
   "sitemap": "/sitemap.xml",
-  "modo": "congelado",
   "idioma_informe": "es",
   "max_inspeccion": 400,
-  "umbrales": {"min_impr_ctr": 50, "min_impr_pos": 20},
+  "umbrales": {
+    "min_impr_ctr": 50,
+    "min_impr_pos": 20
+  },
   "segmentos": {
-    "es": "^/es/", "en": "^/en/", "pt": "^/pt/", "fr": "^/fr/", "de": "^/de/", "it": "^/it/", "nl": "^/nl/", "pl": "^/pl/",
+    "es": "^/es/",
+    "en": "^/en/",
+    "pt": "^/pt/",
+    "fr": "^/fr/",
+    "de": "^/de/",
+    "it": "^/it/",
+    "nl": "^/nl/",
+    "pl": "^/pl/",
     "otros-idiomas-noindex": "^/(?!es/|en/|pt/|fr/|de/|it/|nl/|pl/)[a-z]{2}/"
-  }
+  },
+  "politica": {
+    "documentos": [
+      "CLAUDE.md",
+      "docs/seo.md",
+      "docs/content-plan.md"
+    ],
+    "ejecucion": "agente_directo",
+    "acciones": {
+      "crear_url": {
+        "estado": "bloqueada",
+        "motivo": "congelación de recuperación desde 2026-11-17: ninguna URL indexable nueva",
+        "revision": "2027-01-15"
+      },
+      "cambiar_snippet": {
+        "estado": "bloqueada",
+        "motivo": "congelación: no se tocan title, description ni H1 (salvo erratas y hechos)",
+        "revision": "2027-01-15"
+      },
+      "idioma_nuevo": {
+        "estado": "bloqueada",
+        "motivo": "solo INDEXED_LANGS; un idioma cada vez, tras indexar el anterior",
+        "revision": "2027-01-15"
+      },
+      "podar_o_redirigir": {
+        "estado": "requiere_dueno",
+        "motivo": "nunca cambiar ni borrar una URL; si es imprescindible, 301 a la equivalente más cercana y consultarlo"
+      },
+      "cambiar_cuerpo": {
+        "estado": "permitida",
+        "nota": "máx. un despliegue que cambie páginas al día; sin reescrituras de todo el sitio"
+      },
+      "mejorar_enlaces": {
+        "estado": "permitida",
+        "nota": "sin crear URLs; seguir docs/seo.md"
+      }
+    },
+    "notas": [
+      "Canonical, hreflang y robots solo mediante pageMeta (lib/seo.ts)",
+      "tests/seo-guard.test.ts fija los límites de indexación: si falla, preguntar al dueño, no actualizar los números",
+      "Todo cambio que toque indexación lleva una línea fechada en el log de docs/seo.md"
+    ]
+  },
+  "cambios": "seo/cambios.jsonl"
 }

@@ -2,8 +2,60 @@
   "propiedad": "sc-domain:asistencia-tributaria.cat",
   "dominio": "https://www.asistencia-tributaria.cat",
   "sitemap": "/sitemap.xml",
-  "modo": "activo",
   "idioma_informe": "es",
-  "umbrales": {"min_impr_ctr": 10, "min_impr_pos": 5, "min_impr_medir": 20, "dias_ventana": 28},
-  "segmentos": {"catala": "^/(?!es/|en/)", "castellano": "^/es/", "ingles": "^/en/"}
+  "umbrales": {
+    "min_impr_ctr": 10,
+    "min_impr_pos": 5,
+    "min_impr_medir": 20,
+    "dias_ventana": 28
+  },
+  "segmentos": {
+    "catala": "^/(?!es/|en/)",
+    "castellano": "^/es/",
+    "ingles": "^/en/"
+  },
+  "politica": {
+    "documentos": [
+      "seo/PLAYBOOK.md",
+      "seo/REGISTRO.md"
+    ],
+    "ejecucion": "agente_directo",
+    "acciones": {
+      "crear_url": {
+        "estado": "permitida",
+        "nota": "solo con tarjeta en el PLAYBOOK; nada de páginas puerta"
+      },
+      "cambiar_snippet": {
+        "estado": "permitida",
+        "nota": "title ≤ 60, description 140–160, un H1 (PLAYBOOK §3.12); registrar título anterior y nuevo"
+      },
+      "cambiar_cuerpo": {
+        "estado": "permitida",
+        "nota": "datos fiscales y laborales solo con fuente oficial (PLAYBOOK §3.5)"
+      },
+      "mejorar_enlaces": {
+        "estado": "permitida"
+      },
+      "podar_o_redirigir": {
+        "estado": "requiere_dueno",
+        "motivo": "las URLs existentes no se cambian; si es imprescindible, 301 en vercel.json (PLAYBOOK §3.9)"
+      },
+      "idioma_nuevo": {
+        "estado": "requiere_dueno",
+        "motivo": "no previsto en el PLAYBOOK; todo cambio va en ca, es y en"
+      }
+    },
+    "no_tocar": [
+      {
+        "patron": "^/(es/|en/)?$",
+        "hasta": "2027-01-30",
+        "motivo": "medición del enfoque del inicio, «asesoría Tarragona» (REGISTRO 2026-11-30)"
+      }
+    ],
+    "notas": [
+      "Contenido YMYL: fuente oficial o no se publica; lo anunciado y no aprobado se dice así",
+      "No inventar datos del negocio; nunca reseñas, valoraciones ni estrellas (PLAYBOOK §3.3–3.4)",
+      "Una tarea por sesión; lo demás va a «Ideas detectadas» del REGISTRO"
+    ]
+  }
 }

@@ -2,8 +2,52 @@
   "propiedad": "sc-domain:tarotyastros.es",
   "dominio": "https://tarotyastros.es",
   "sitemap": "/sitemap.xml",
-  "modo": "activo",
   "idioma_informe": "es",
   "max_inspeccion": 300,
-  "extras": [{"propiedad": "sc-domain:tarotandastra.com", "dominio": "https://tarotandastra.com", "carpeta": "gsc-en"}]
+  "extras": [
+    {
+      "propiedad": "sc-domain:tarotandastra.com",
+      "dominio": "https://tarotandastra.com",
+      "carpeta": "gsc-en"
+    }
+  ],
+  "politica": {
+    "documentos": [
+      "CLAUDE.md",
+      "docs/seo.md",
+      "docs/seo-biblioteca.md",
+      "docs/seo-agentes.md",
+      "docs/seo-experimentos.md"
+    ],
+    "ejecucion": "agente_con_pr",
+    "acciones": {
+      "crear_url": {
+        "estado": "permitida",
+        "nota": "una intención por URL; nada de contenido IA masivo sin revisión; ramas ⚠ de la biblioteca necesitan al dueño"
+      },
+      "cambiar_snippet": {
+        "estado": "permitida",
+        "nota": "en páginas con tráfico real no se integra solo (docs/seo-agentes.md, regla del rol G); un cambio por página y experimento"
+      },
+      "cambiar_cuerpo": {
+        "estado": "permitida",
+        "nota": "YMYL: nunca predecir"
+      },
+      "mejorar_enlaces": {
+        "estado": "permitida"
+      },
+      "podar_o_redirigir": {
+        "estado": "permitida",
+        "nota": "solo por PR del rol E con 301; nunca cambiar una URL sin 301"
+      },
+      "idioma_nuevo": {
+        "estado": "requiere_dueno",
+        "motivo": "los mercados y sitios nuevos los decide el dueño"
+      }
+    },
+    "notas": [
+      "Dos idiomas: todo texto nuevo se traduce en el mismo PR o entra en la cola ES→EN",
+      "Español neutro y tono de docs/tono.md; nada de predecir muertes, enfermedades, embarazos, lotería ni fechas exactas"
+    ]
+  }
 }

@@ -1,4 +1,4 @@
-"""seoloop export SALIDA [--config seo.config.json] [--desde AAAA-MM-DD] | analyze … | measure RUTA FECHA | check"""
+"""seoloop export | analyze | measure RUTA FECHA | politica | validar | importar-cambios | check  (--config seo.config.json)"""
 from __future__ import annotations
 
 import argparse
@@ -10,7 +10,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-from . import analyze, export, measure
+from . import analyze, cambios, export, measure, politica
 from .config import cargar
 
 
@@ -47,12 +47,43 @@ def _cmd_measure(a) -> int:
         texto = subprocess.run(["git", "show", f"origin/{a.rama}:gsc/paginas_diario.csv"], capture_output=True, text=True, check=True).stdout
     sitio = cargar(a.config)
     u = sitio.umbrales
-    r = measure.antes_despues(measure.leer_csv(texto), a.ruta, dt.date.fromisoformat(a.fecha),
-                              a.dias or u["dias_ventana"], u["margen_dias"], u["min_impr_medir"])
+    dias = a.dias or u["dias_ventana"]
+    fecha = dt.date.fromisoformat(a.fecha)
+    r = measure.antes_despues(measure.leer_csv(texto), a.ruta, fecha, dias, u["margen_dias"], u["min_impr_medir"])
     for k in ("antes", "despues"):
         v = r[k]
         print(f"{k:8} clics {v['clics']:4} · impr. {v['impresiones']:5} · CTR {v['ctr']:.1%} · pos. {v['posicion']:.1f}")
     print("Fiable." if r["fiable"] else f"Pocas impresiones (< {u['min_impr_medir']} en alguna ventana): es ruido, esperar más datos.")
+    conf = cambios.confusores(cambios.cargar(sitio.raiz / sitio.cambios), a.ruta, fecha, dias, u["margen_dias"])
+    if conf:
+        print(f"Confusores ({len(conf)}): otros cambios en la ventana que pueden explicar la diferencia:")
+        for c in conf:
+            alcance = "todo el sitio" if not c.get("paginas") else ", ".join(c["paginas"])
+            print(f"  - {c['fecha']} · {alcance} · {c.get('nota', '')}")
+    return 0
+
+
+def _cmd_politica(a) -> int:
+    print(politica.resumen_politica_md(cargar(a.config), dt.date.today()))
+    return 0
+
+
+def _cmd_validar(a) -> int:
+    sitio = cargar(a.config)  # lanza ValueError si la política es inválida
+    n = len(cambios.cargar(sitio.raiz / sitio.cambios))
+    print(f"OK {a.config}: política válida, {n} cambios en {sitio.cambios}.")
+    return 0
+
+
+def _cmd_importar(a) -> int:
+    texto = Path(a.fichero).read_text(encoding="utf-8")
+    lista = {"registro-h2": cambios.desde_registro_h2, "tabla-md": cambios.desde_tabla_md}[a.formato](texto)
+    destino = Path(a.salida)
+    existentes = cambios.cargar(destino)
+    claves = {(c["fecha"], c.get("nota", "")) for c in existentes}
+    nuevos = [c for c in lista if (c["fecha"], c.get("nota", "")) not in claves]
+    cambios.escribir(destino, existentes + nuevos)
+    print(f"{len(nuevos)} cambios añadidos a {destino} ({len(existentes)} ya estaban).")
     return 0
 
 
@@ -73,6 +104,10 @@ def main(argv=None) -> int:
     m = sub.add_parser("measure"); m.add_argument("ruta"); m.add_argument("fecha"); m.add_argument("--dias", type=int)
     m.add_argument("--csv"); m.add_argument("--rama", default="datos-seo"); m.set_defaults(f=_cmd_measure)
     c = sub.add_parser("check"); c.set_defaults(f=_cmd_check)
+    sub.add_parser("politica").set_defaults(f=_cmd_politica)
+    sub.add_parser("validar").set_defaults(f=_cmd_validar)
+    i = sub.add_parser("importar-cambios"); i.add_argument("fichero"); i.add_argument("--formato", choices=["registro-h2", "tabla-md"], required=True)
+    i.add_argument("--salida", default="seo/cambios.jsonl"); i.set_defaults(f=_cmd_importar)
     a = p.parse_args(argv)
     return a.f(a)
 

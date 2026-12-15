@@ -7,6 +7,7 @@ Claude (o personas) desde el repo de cada sitio. Extraído de `web-tarot` (tarot
 - `seoloop analyze DATOS` regenera el resumen en local.
 - `seoloop measure RUTA AAAA-MM-DD` compara N días antes y después de un cambio y avisa si hay pocas impresiones.
 - `seoloop check` comprueba que la cuenta de servicio ve la propiedad.
+- `seoloop politica` imprime qué acciones se pueden hacer hoy; `seoloop validar` comprueba la configuración; `seoloop importar-cambios` siembra `seo/cambios.jsonl` desde registros antiguos.
 
 ## Uso en un sitio
 1. Copia `examples/<sitio>.seo.config.json` a `seo.config.json` en la raíz del repo del sitio y ajústalo.
@@ -14,7 +15,7 @@ Claude (o personas) desde el repo de cada sitio. Extraído de `web-tarot` (tarot
 3. Copia `workflows/gsc-export.yml` a `.github/workflows/seo-gsc.yml` y crea el secreto `GSC_SERVICE_ACCOUNT_JSON`.
 4. Lanza el workflow a mano (con `desde` para rellenar el histórico). Los agentes leen la rama `datos-seo`.
 
-`modo: congelado` en la config significa que los roles de contenido no abren PR (solo análisis y avisos); lo lee el manual de roles.
+**Política y registro de cambios**: cada repo declara qué se puede hacer hoy (`politica`) y registra sus cambios (`seo/cambios.jsonl`); el paquete etiqueta los hallazgos y avisa de confusores al medir. Estándar: [docs/politica.md](docs/politica.md); primer paso de los agentes: [playbook/PRIMER-PASO.md](playbook/PRIMER-PASO.md).
 
 ## Desarrollo
 ```bash

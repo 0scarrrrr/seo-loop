@@ -4,10 +4,12 @@ Fila de rendimiento: {"query", "page", "clicks", "impressions", "ctr", "position
 """
 from __future__ import annotations
 
+import datetime as dt
 import re
 from collections import defaultdict
 from urllib.parse import urlparse
 
+from . import politica
 from .config import Sitio
 
 TEXTOS = {
@@ -21,6 +23,7 @@ TEXTOS = {
         "seg": "Por segmento", "ninguna": "_Ninguna._", "paginas": "Páginas con datos", "sitemap": "sitemap",
         "clics": "clics", "impr": "impresiones", "hoy": "hoy", "inspec": "indexación inspeccionada en",
         "poca": "Pocos datos: con estas cifras casi todo es ruido; no sacar conclusiones.",
+        "pol": "Política del repo", "pol_ok": "accionables hoy", "pol_no": "no accionables hoy",
     },
     "en": {
         "titulo": "Search Console · automatic summary", "umbrales": "Thresholds",
@@ -32,6 +35,7 @@ TEXTOS = {
         "seg": "By segment", "ninguna": "_None._", "paginas": "Pages with data", "sitemap": "sitemap",
         "clics": "clicks", "impr": "impressions", "hoy": "today", "inspec": "indexing inspected on",
         "poca": "Little data: at these volumes almost everything is noise; draw no conclusions.",
+        "pol": "Repo policy", "pol_ok": "actionable today", "pol_no": "not actionable today",
     },
 }
 POCOS_DATOS = 100  # impresiones totales por debajo de las cuales se avisa
@@ -102,25 +106,61 @@ def por_segmento(pag: dict, segmentos: dict[str, str]) -> dict[str, dict]:
     return out
 
 
+def hallazgos(sitio: Sitio, filas, rutas_sitemap, indexacion, hoy: dt.date) -> list[dict]:
+    """Todos los hallazgos con la acción que implican y su estado según la política (formato estándar `hallazgos.json`)."""
+    u, pag = sitio.umbrales, por_pagina(filas)
+    out = []
+
+    def add(tipo, ruta_, datos, consulta=None):
+        out.append({"tipo": tipo, "ruta": ruta_, "consulta": consulta, "datos": datos, **politica.evaluar(sitio, tipo, ruta_, hoy)})
+
+    for r, d in ctr_bajo(pag, u):
+        add("ctr_bajo", r, d)
+    for r, d in fuera_primera(pag, u):
+        add("fuera_primera", r, d)
+    for f in posicion_5_20(filas, u):
+        add("pos_5_20", ruta(f["page"]), {k: f[k] for k in ("impressions", "clicks", "position")}, f["query"])
+    for f in sin_pagina(filas, u):
+        add("sin_pagina", ruta(f["page"]), {k: f[k] for k in ("impressions", "clicks", "position")}, f["query"])
+    for r in sin_impresiones(rutas_sitemap, pag):
+        add("sin_impresiones", r, {})
+    for r, e in no_indexadas(indexacion):
+        add("no_indexada", r, {"estado": e})
+    return out
+
+
 def resumen_md(sitio: Sitio, fecha: str, filas, rutas_sitemap, indexacion, inspeccionadas: int | None = None) -> str:
     t, u = TEXTOS[sitio.idioma_informe], sitio.umbrales
+    hoy = dt.date.fromisoformat(fecha)
     pag = por_pagina(filas)
     total_impr = sum(d["impressions"] for d in pag.values())
+    H = hallazgos(sitio, filas, rutas_sitemap, indexacion, hoy)
+
+    def ev(tipo, ruta_):
+        return politica.evaluar(sitio, tipo, ruta_, hoy)
+
+    def m(tipo, ruta_):
+        return politica.marca(ev(tipo, ruta_), hoy)
+
     L = [f"# {t['titulo']} ({fecha})", "",
          f"{t['umbrales']}: CTR ≥ {u['min_impr_ctr']} impr. y < {u['ctr_bajo']:.0%}; pos. 5–20 ≥ {u['min_impr_pos']} impr.", "",
          f"{t['paginas']}: {len(pag)} · {t['sitemap']}: {len(rutas_sitemap)} · {t['clics']}: "
          f"{sum(d['clicks'] for d in pag.values())} · {t['impr']}: {total_impr}", ""]
     if total_impr < POCOS_DATOS:
         L += [f"> {t['poca']}", ""]
+    if sitio.politica:
+        acc = [h for h in H if h["accion"]]
+        no = [h for h in acc if h["estado"] != "permitida"]
+        L += [f"**{t['pol']}:** {len(acc) - len(no)} {t['pol_ok']} · {len(no)} {t['pol_no']}. `seoloop politica`", ""]
 
     def sec(titulo, filas_md):
         L.extend([f"## {titulo}", *(filas_md or [t["ninguna"]]), ""])
 
-    sec(t["ctr"], [f"- `{r}` · {d['impressions']} impr. · CTR {d['ctr']:.1%} · pos. {d['position']:.1f}" for r, d in ctr_bajo(pag, u)[:20]])
-    sec(t["fuera"], [f"- `{r}` · {d['impressions']} impr. · pos. {d['position']:.1f}" for r, d in fuera_primera(pag, u)[:20]])
-    sec(t["pos"], [f"- «{f['query']}» → `{ruta(f['page'])}` · {f['impressions']} impr. · pos. {f['position']:.1f}" for f in posicion_5_20(filas, u)[:30]])
-    sec(t["sin_pagina"], [f"- «{f['query']}» · {f['impressions']} impr. · pos. {f['position']:.1f} · {t['hoy']}: `{ruta(f['page'])}`" for f in sin_pagina(filas, u)[:30]])
-    sec(t["sin_impr"], [f"- `{r}`" for r in sin_impresiones(rutas_sitemap, pag)[:100]])
+    sec(t["ctr"], [f"- `{r}` · {d['impressions']} impr. · CTR {d['ctr']:.1%} · pos. {d['position']:.1f}{m('ctr_bajo', r)}" for r, d in ctr_bajo(pag, u)[:20]])
+    sec(t["fuera"], [f"- `{r}` · {d['impressions']} impr. · pos. {d['position']:.1f}{m('fuera_primera', r)}" for r, d in fuera_primera(pag, u)[:20]])
+    sec(t["pos"], [f"- «{f['query']}» → `{ruta(f['page'])}` · {f['impressions']} impr. · pos. {f['position']:.1f}{m('pos_5_20', ruta(f['page']))}" for f in posicion_5_20(filas, u)[:30]])
+    sec(t["sin_pagina"], [f"- «{f['query']}» · {f['impressions']} impr. · pos. {f['position']:.1f} · {t['hoy']}: `{ruta(f['page'])}`{m('sin_pagina', ruta(f['page']))}" for f in sin_pagina(filas, u)[:30]])
+    sec(t["sin_impr"], [f"- `{r}`{m('sin_impresiones', r)}" for r in sin_impresiones(rutas_sitemap, pag)[:100]])
     nota = f" ({t['inspec']} {inspeccionadas})" if inspeccionadas is not None else ""
     sec(t["no_idx"] + nota, [f"- `{r}` · {e}" for r, e in no_indexadas(indexacion)[:100]])
     if sitio.segmentos:

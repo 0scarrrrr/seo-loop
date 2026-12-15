@@ -110,5 +110,7 @@ def exportar(s, sitio: Sitio, salida: Path, desde: str | None, fin: dt.date, pro
     elegidas = muestra(rutas, sitio.max_inspeccion)
     ix = inspeccionar(s, sitio, propiedad, elegidas)
     (salida / "indexacion.json").write_text(json.dumps(ix, ensure_ascii=False, indent=0))
-    (salida / "resumen.md").write_text(analyze.resumen_md(sitio, str(dt.date.today()), filas, rutas, ix, len(elegidas)))
+    hoy = dt.date.today()
+    (salida / "resumen.md").write_text(analyze.resumen_md(sitio, str(hoy), filas, rutas, ix, len(elegidas)))
+    (salida / "hallazgos.json").write_text(json.dumps(analyze.hallazgos(sitio, filas, rutas, ix, hoy), ensure_ascii=False, indent=0))
     print(f"OK {propiedad}: {len(filas)} filas, {len(rutas)} URLs del sitemap, {len(ix)} inspeccionadas.")

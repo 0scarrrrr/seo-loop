@@ -1,0 +1,84 @@
+"""Registro de cambios estándar (`seo/cambios.jsonl`): una línea JSON por cambio con efecto SEO.
+
+{"fecha":"2026-11-30","paginas":["/","/es/*"],"accion":"cambiar_snippet","nota":"…","ref":"REGISTRO 2026-11-30"}
+
+`paginas` vacío o ausente = todo el sitio. Una ruta que acaba en `*` es un prefijo. Sirve para avisar de «confusores»
+cuando se mide un experimento: otro cambio en la misma página (o en todo el sitio) dentro de la ventana.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+from pathlib import Path
+
+from .config import ACCIONES
+
+
+def cargar(ruta: Path) -> list[dict]:
+    if not ruta.exists():
+        return []
+    out = []
+    for n, linea in enumerate(ruta.read_text(encoding="utf-8").splitlines(), 1):
+        if not linea.strip():
+            continue
+        c = json.loads(linea)
+        dt.date.fromisoformat(c["fecha"])
+        if c.get("accion") and c["accion"] not in ACCIONES:
+            raise ValueError(f"{ruta}:{n}: acción desconocida «{c['accion']}»")
+        out.append(c)
+    return out
+
+
+def afecta(cambio: dict, ruta: str) -> bool:
+    paginas = cambio.get("paginas") or []
+    if not paginas:
+        return True
+    return any(ruta.startswith(p[:-1]) if p.endswith("*") else ruta == p for p in paginas)
+
+
+def confusores(cambios: list[dict], ruta: str, fecha: dt.date, dias: int, margen: int) -> list[dict]:
+    """Cambios que pueden contaminar la medición de `ruta` (cambio en `fecha`): dentro de la ventana, de esa página o de todo el sitio.
+
+    El propio cambio medido (misma fecha y que toca explícitamente esa página) no cuenta.
+    """
+    ini, fin = fecha - dt.timedelta(days=dias), fecha + dt.timedelta(days=margen + dias - 1)
+    out = []
+    for c in cambios:
+        f = dt.date.fromisoformat(c["fecha"])
+        if not (ini <= f <= fin) or not afecta(c, ruta):
+            continue
+        if f == fecha and c.get("paginas"):
+            continue
+        out.append(c)
+    return sorted(out, key=lambda c: c["fecha"])
+
+
+# --- Importación única de los registros que los repos ya tenían (después se añade en el formato estándar) ---
+
+def desde_registro_h2(texto: str) -> list[dict]:
+    """Formato de asistencia: «## AAAA-MM-DD · TXX · título» y una línea «- Páginas: …» (rutas entre `…` si las hay)."""
+    out = []
+    for bloque in re.split(r"(?m)^## ", texto)[1:]:
+        m = re.match(r"(\d{4}-\d{2}-\d{2}) · ([^·\n]+) · ([^\n]+)", bloque)
+        if not m:
+            continue
+        linea = re.search(r"(?m)^- Páginas:.*", bloque)
+        paginas = re.findall(r"`(/[^`]*)`", linea.group(0)) if linea else []
+        out.append({"fecha": m[1], "paginas": paginas, "nota": f"{m[2].strip()} · {m[3].strip()}"[:200], "ref": "REGISTRO"})
+    return out
+
+
+def desde_tabla_md(texto: str) -> list[dict]:
+    """Formato de cartografo (`docs/seo.md`, tabla «| fecha | cambio |»): las rutas se toman de lo que esté entre `…`."""
+    out = []
+    for linea in texto.splitlines():
+        m = re.match(r"\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*(.+?)\s*\|\s*$", linea)
+        if m:
+            out.append({"fecha": m[1], "paginas": [], "nota": m[2][:200], "ref": "docs/seo.md"})
+    return out
+
+
+def escribir(ruta: Path, cambios: list[dict]) -> None:
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_text("\n".join(json.dumps(c, ensure_ascii=False) for c in sorted(cambios, key=lambda c: c["fecha"])) + "\n", encoding="utf-8")

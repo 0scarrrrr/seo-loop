@@ -1,0 +1,21 @@
+docs/flujo.md
+  s_4cb356b5aa084a::t_3690d18bd7ee41 1-31
+seoloop/politica.py
+  s_4cb356b5aa084a::t_0f90ccfe59de8c 90-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "cd2049912acac89221bb3a4b15b56de868e3cf8e",
+  "prompts": {},
+  "sessions": {
+    "s_4cb356b5aa084a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "972b3f8d-74c4-4313-8d88-75c2172e6508",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Oscar Lacueva <oscar.lacueva@glovoapp.com>"
+    }
+  }
+}

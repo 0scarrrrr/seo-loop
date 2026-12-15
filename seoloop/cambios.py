@@ -2,7 +2,8 @@
 
 {"fecha":"2026-11-30","paginas":["/","/es/*"],"accion":"cambiar_snippet","nota":"…","ref":"REGISTRO 2026-11-30"}
 
-`paginas` vacío o ausente = todo el sitio. Una ruta que acaba en `*` es un prefijo. Sirve para avisar de «confusores»
+`paginas` vacío o ausente = todo el sitio. Una ruta que acaba en `*` es un prefijo. `"alcance": "desconocido"` (lo pone el
+importador cuando el registro antiguo no nombra rutas) cuenta como posible confusor pero el aviso lo dice. Sirve para avisar de «confusores»
 cuando se mide un experimento: otro cambio en la misma página (o en todo el sitio) dentro de la ventana.
 """
 from __future__ import annotations
@@ -65,7 +66,10 @@ def desde_registro_h2(texto: str) -> list[dict]:
             continue
         linea = re.search(r"(?m)^- Páginas:.*", bloque)
         paginas = re.findall(r"`(/[^`]*)`", linea.group(0)) if linea else []
-        out.append({"fecha": m[1], "paginas": paginas, "nota": f"{m[2].strip()} · {m[3].strip()}"[:200], "ref": "REGISTRO"})
+        c = {"fecha": m[1], "paginas": paginas, "nota": f"{m[2].strip()} · {m[3].strip()}"[:200], "ref": "REGISTRO"}
+        if not paginas:
+            c["alcance"] = "desconocido"
+        out.append(c)
     return out
 
 
@@ -75,7 +79,7 @@ def desde_tabla_md(texto: str) -> list[dict]:
     for linea in texto.splitlines():
         m = re.match(r"\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*(.+?)\s*\|\s*$", linea)
         if m:
-            out.append({"fecha": m[1], "paginas": [], "nota": m[2][:200], "ref": "docs/seo.md"})
+            out.append({"fecha": m[1], "paginas": [], "alcance": "desconocido", "nota": m[2][:200], "ref": "docs/seo.md"})
     return out
 
 

@@ -102,3 +102,10 @@ def test_cargar_valida_y_resuelve_raiz(tmp_path):
     p.write_text(json.dumps({"propiedad": "p", "dominio": "https://x.com", "politica": {"acciones": {"x": {}}}}))
     with pytest.raises(ValueError):
         config.cargar(p)
+
+
+def test_importado_sin_rutas_marca_alcance_desconocido():
+    L = cambios.desde_registro_h2("## 2026-11-26 · T01 · Algo\n- Páginas: inicio\n")
+    assert L[0]["alcance"] == "desconocido" and L[0]["paginas"] == []
+    assert "alcance" not in cambios.desde_registro_h2("## 2026-11-26 · T01 · Algo\n- Páginas: `/a/`\n")[0]
+    assert cambios.desde_tabla_md("| 2026-11-17 | x |\n")[0]["alcance"] == "desconocido"

@@ -1,0 +1,43 @@
+.gitignore
+  s_4cb356b5aa084a::t_b999e7c276db90 1-4
+README.md
+  s_4cb356b5aa084a::t_e4e1248f83ef04 1-25
+examples/asistencia.seo.config.json
+  s_4cb356b5aa084a::t_2283957cefc4c4 1-9
+examples/cartografo.seo.config.json
+  s_4cb356b5aa084a::t_b1decc17ce5409 1-13
+pyproject.toml
+  s_4cb356b5aa084a::t_f214b0bcdd46a4 1-19
+seoloop/__init__.py
+  s_4cb356b5aa084a::t_e608848dd685b9 1
+seoloop/analyze.py
+  s_4cb356b5aa084a::t_2c63c29a555108 1-129
+seoloop/cli.py
+  s_4cb356b5aa084a::t_abd0b8643fb4d2 1-78
+seoloop/config.py
+  s_4cb356b5aa084a::t_32851ba5be68d0 1-39
+seoloop/export.py
+  s_4cb356b5aa084a::t_268885cf0f9f4f 1-113
+seoloop/measure.py
+  s_4cb356b5aa084a::t_45efe187c2ed92 1-28
+tests/test_core.py
+  s_4cb356b5aa084a::t_a0501459d798ec 1-72
+workflows/gsc-export.yml
+  s_4cb356b5aa084a::t_be0e91616b658a 1-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "68481b521ae0146de3e836083ca3774105858489",
+  "prompts": {},
+  "sessions": {
+    "s_4cb356b5aa084a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "972b3f8d-74c4-4313-8d88-75c2172e6508",
+        "model": "unknown"
+      },
+      "human_author": "Oscar Lacueva <oscar.lacueva@glovoapp.com>"
+    }
+  }
+}

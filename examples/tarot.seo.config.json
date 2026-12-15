@@ -49,5 +49,6 @@
       "Dos idiomas: todo texto nuevo se traduce en el mismo PR o entra en la cola ES→EN",
       "Español neutro y tono de docs/tono.md; nada de predecir muertes, enfermedades, embarazos, lotería ni fechas exactas"
     ]
-  }
+  },
+  "cambios": "seo-cambios.jsonl"
 }

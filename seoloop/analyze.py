@@ -23,7 +23,7 @@ TEXTOS = {
         "seg": "Por segmento", "ninguna": "_Ninguna._", "paginas": "Páginas con datos", "sitemap": "sitemap",
         "clics": "clics", "impr": "impresiones", "hoy": "hoy", "inspec": "indexación inspeccionada en",
         "poca": "Pocos datos: con estas cifras casi todo es ruido; no sacar conclusiones.",
-        "pol": "Política del repo", "pol_ok": "accionables hoy", "pol_no": "no accionables hoy",
+        "pol": "Política del repo", "pol_ok": "accionables hoy", "pol_no": "no accionables hoy", "mas": "y {n} más (ver hallazgos.json)",
     },
     "en": {
         "titulo": "Search Console · automatic summary", "umbrales": "Thresholds",
@@ -35,7 +35,7 @@ TEXTOS = {
         "seg": "By segment", "ninguna": "_None._", "paginas": "Pages with data", "sitemap": "sitemap",
         "clics": "clicks", "impr": "impressions", "hoy": "today", "inspec": "indexing inspected on",
         "poca": "Little data: at these volumes almost everything is noise; draw no conclusions.",
-        "pol": "Repo policy", "pol_ok": "actionable today", "pol_no": "not actionable today",
+        "pol": "Repo policy", "pol_ok": "actionable today", "pol_no": "not actionable today", "mas": "and {n} more (see hallazgos.json)",
     },
 }
 POCOS_DATOS = 100  # impresiones totales por debajo de las cuales se avisa
@@ -149,9 +149,13 @@ def resumen_md(sitio: Sitio, fecha: str, filas, rutas_sitemap, indexacion, inspe
     if total_impr < POCOS_DATOS:
         L += [f"> {t['poca']}", ""]
     if sitio.politica:
-        acc = [h for h in H if h["accion"]]
-        no = [h for h in acc if h["estado"] != "permitida"]
-        L += [f"**{t['pol']}:** {len(acc) - len(no)} {t['pol_ok']} · {len(no)} {t['pol_no']}. `seoloop politica`", ""]
+        # Por acción y estado, sin contar los diagnósticos: un sitio con miles de páginas sin impresiones no debe tapar lo demás.
+        cuenta: dict = defaultdict(lambda: defaultdict(int))
+        for h in H:
+            if h["accion"]:
+                cuenta[h["accion"]][h["estado"]] += 1
+        partes = [f"`{a}`: " + ", ".join(f"{n} {e}" for e, n in sorted(es.items())) for a, es in sorted(cuenta.items())]
+        L += [f"**{t['pol']}** (`seoloop politica`): " + ("; ".join(partes) or t["ninguna"].strip("_")), ""]
 
     def sec(titulo, filas_md):
         L.extend([f"## {titulo}", *(filas_md or [t["ninguna"]]), ""])
@@ -160,9 +164,11 @@ def resumen_md(sitio: Sitio, fecha: str, filas, rutas_sitemap, indexacion, inspe
     sec(t["fuera"], [f"- `{r}` · {d['impressions']} impr. · pos. {d['position']:.1f}{m('fuera_primera', r)}" for r, d in fuera_primera(pag, u)[:20]])
     sec(t["pos"], [f"- «{f['query']}» → `{ruta(f['page'])}` · {f['impressions']} impr. · pos. {f['position']:.1f}{m('pos_5_20', ruta(f['page']))}" for f in posicion_5_20(filas, u)[:30]])
     sec(t["sin_pagina"], [f"- «{f['query']}» · {f['impressions']} impr. · pos. {f['position']:.1f} · {t['hoy']}: `{ruta(f['page'])}`{m('sin_pagina', ruta(f['page']))}" for f in sin_pagina(filas, u)[:30]])
-    sec(t["sin_impr"], [f"- `{r}`{m('sin_impresiones', r)}" for r in sin_impresiones(rutas_sitemap, pag)[:100]])
+    sin = sin_impresiones(rutas_sitemap, pag)
+    sec(f"{t['sin_impr']} ({len(sin)})", [f"- `{r}`{m('sin_impresiones', r)}" for r in sin[:30]] + ([f"- … {t['mas'].format(n=len(sin) - 30)}"] if len(sin) > 30 else []))
     nota = f" ({t['inspec']} {inspeccionadas})" if inspeccionadas is not None else ""
-    sec(t["no_idx"] + nota, [f"- `{r}` · {e}" for r, e in no_indexadas(indexacion)[:100]])
+    noidx = no_indexadas(indexacion)
+    sec(f"{t['no_idx']} ({len(noidx)}){nota}", [f"- `{r}` · {e}" for r, e in noidx[:30]] + ([f"- … {t['mas'].format(n=len(noidx) - 30)}"] if len(noidx) > 30 else []))
     if sitio.segmentos:
         seg = por_segmento(pag, sitio.segmentos)
         sec(t["seg"], [f"- **{n}** · {d['paginas']} p. · {d['clicks']} {t['clics']} · {d['impressions']} {t['impr']} · pos. {d['position']:.1f}" for n, d in seg.items()])

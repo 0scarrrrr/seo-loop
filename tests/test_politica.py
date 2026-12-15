@@ -43,7 +43,7 @@ def test_hallazgos_y_resumen_etiquetados():
     md = analyze.resumen_md(s, str(HOY), FILAS, ["/es/uno"], {})
     assert "⛔ bloqueada (congelación; revisión 2027-01-15)" in md
     assert "🔒 no tocar (en medición" in md
-    assert "no accionables hoy" in md
+    assert "`cambiar_snippet`: 1 bloqueada" in md and "`cambiar_cuerpo`:" in md
 
 
 def test_revision_vencida_se_avisa():
@@ -109,3 +109,14 @@ def test_importado_sin_rutas_marca_alcance_desconocido():
     assert L[0]["alcance"] == "desconocido" and L[0]["paginas"] == []
     assert "alcance" not in cambios.desde_registro_h2("## 2026-11-26 · T01 · Algo\n- Páginas: `/a/`\n")[0]
     assert cambios.desde_tabla_md("| 2026-11-17 | x |\n")[0]["alcance"] == "desconocido"
+
+
+def test_permitida_no_ensucia_el_informe():
+    md = analyze.resumen_md(sitio(), str(HOY), FILAS, ["/es/uno"], {})
+    assert "un despliegue al día" not in md
+
+
+def test_muchos_hallazgos_se_resumen():
+    rutas = [f"/p{i}" for i in range(200)]
+    md = analyze.resumen_md(sitio(), str(HOY), FILAS, rutas, {})
+    assert "(200)" in md and "y 170 más" in md

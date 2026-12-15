@@ -37,9 +37,9 @@ def evaluar(sitio: Sitio, tipo: str, ruta: str | None, hoy: dt.date) -> dict:
 
 
 def marca(ev: dict, hoy: dt.date) -> str:
-    """Sufijo para el informe en markdown, vacío si no hay nada que avisar."""
+    """Sufijo para el informe en markdown. Vacío si la acción está permitida (la nota se ve en `seoloop politica`)."""
     if ev["estado"] == "permitida":
-        return f" · _{ev['motivo']}_" if ev["motivo"] else ""
+        return ""
     rev = ""
     if ev["revision"]:
         vencida = dt.date.fromisoformat(ev["revision"]) < hoy

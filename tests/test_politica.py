@@ -120,3 +120,17 @@ def test_muchos_hallazgos_se_resumen():
     rutas = [f"/p{i}" for i in range(200)]
     md = analyze.resumen_md(sitio(), str(HOY), FILAS, rutas, {})
     assert "(200)" in md and "y 170 más" in md
+
+
+def test_indice_generado_y_comprobable(tmp_path):
+    from seoloop import cli
+    cfg = tmp_path / "seo.config.json"
+    cfg.write_text(json.dumps({"propiedad": "p", "dominio": "https://x.com", "politica": POL}))
+    out = tmp_path / "seo" / "LEEME.md"
+    assert cli.main(["--config", str(cfg), "indice", "--salida", str(out)]) == 0
+    md = out.read_text()
+    assert "punto de entrada" in md and "`CLAUDE.md`" in md and "datos-seo" in md and "`crear_url`" in md
+    assert "Los agentes ejecutan las acciones **permitidas** con commit directo" in md
+    assert cli.main(["--config", str(cfg), "indice", "--salida", str(out), "--comprobar"]) == 0
+    out.write_text(md + "\nmanual")
+    assert cli.main(["--config", str(cfg), "indice", "--salida", str(out), "--comprobar"]) == 1

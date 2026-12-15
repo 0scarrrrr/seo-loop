@@ -68,3 +68,33 @@ def resumen_politica_md(sitio: Sitio, hoy: dt.date) -> str:
     if p.get("notas"):
         L += ["", "**Reglas del repo que el paquete no conoce pero que mandan:**"] + [f"- {n}" for n in p["notas"]]
     return "\n".join(L) + "\n"
+
+
+EJECUCION_TEXTO = {
+    "humano": "Los agentes solo proponen: una persona decide y ejecuta todos los cambios.",
+    "agente_con_pr": "Los agentes ejecutan las acciones **permitidas** y las entregan en un PR; un rol integrador (o una persona) lo integra.",
+    "agente_directo": "Los agentes ejecutan las acciones **permitidas** con commit directo a la rama principal, tras pasar las comprobaciones del repo.",
+}
+
+
+def indice_md(sitio: Sitio, hoy: dt.date, config_ruta: str, cambios_ruta: str) -> str:
+    """Punto de entrada único del contexto SEO de un repo (`seo/LEEME.md`). Generado: no se edita a mano."""
+    p = sitio.politica
+    L = [f"# SEO de {sitio.dominio}: punto de entrada", "",
+         "> Generado por `seoloop indice` a partir de la configuración; **no editar a mano**. Para cambiar algo, edita la configuración y regenera.", "",
+         "Toda sesión (persona o agente) que toque el SEO de este sitio empieza aquí.", "",
+         "## 1. Dónde está cada cosa", "| Qué | Dónde |", "|---|---|",
+         f"| Política (qué se puede hacer hoy) | `{config_ruta}` → `politica`; resumen: `seoloop politica` |",
+         f"| Registro de cambios con efecto SEO | `{cambios_ruta}` (una línea JSON por cambio) |",
+         "| Datos de Search Console | rama `datos-seo`: `gsc/resumen.md`, `gsc/hallazgos.json`, `gsc/paginas_diario.csv` (`git fetch origin datos-seo && git show origin/datos-seo:gsc/resumen.md`) |"]
+    for d in p.get("documentos", []):
+        L.append(f"| Reglas y plan propios del repo | `{d}` |")
+    L += ["| Estándar común | github.com/0scarrrrr/seo-loop (`docs/politica.md`, `docs/flujo.md`) |", "",
+          "## 2. Cómo trabajar (en este orden)",
+          "1. Lee los documentos de la tabla: **mandan sobre cualquier hallazgo del análisis**.",
+          "2. Mira la política de abajo: lo que no sea `permitida`, o esté en «No tocar», no se ejecuta; se deja anotado con su motivo.",
+          "3. Lee los hallazgos de la semana (`resumen.md`). Son ideas, no tareas: prioriza con el plan del repo.",
+          f"4. Ejecuta solo lo permitido. {EJECUCION_TEXTO.get(p.get('ejecucion', ''), '')}",
+          f"5. Al terminar cualquier cambio con efecto SEO, añade su línea a `{cambios_ruta}`.", ""]
+    L.append(resumen_politica_md(sitio, hoy).split("\n", 1)[1].replace("**Documentos que mandan (léelos antes de proponer nada):**", "**Documentos:**").lstrip("\n"))
+    return "\n".join(L).replace("\n\n\n", "\n\n")

@@ -87,6 +87,26 @@ def _cmd_importar(a) -> int:
     return 0
 
 
+def _cmd_indice(a) -> int:
+    sitio = cargar(a.config)
+    cfg = os.path.relpath(Path(a.config).resolve(), Path(a.salida).resolve().parent.parent)
+    cam = os.path.relpath((sitio.raiz / sitio.cambios).resolve(), Path(a.salida).resolve().parent.parent)
+    md = politica.indice_md(sitio, dt.date.today(), cfg, cam)
+    destino = Path(a.salida)
+    if a.comprobar:
+        actual = destino.read_text(encoding="utf-8") if destino.exists() else ""
+        ign = lambda t: "\n".join(l for l in t.splitlines() if "(a 20" not in l)  # la fecha del título cambia cada día
+        if ign(actual) != ign(md):
+            print(f"{destino} está desactualizado: ejecuta `seoloop indice --salida {destino}`")
+            return 1
+        print(f"OK {destino} al día")
+        return 0
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(md, encoding="utf-8")
+    print(f"Escrito {destino}")
+    return 0
+
+
 def _cmd_check(a) -> int:
     sitio = cargar(a.config)
     s = export.sesion()
@@ -106,6 +126,7 @@ def main(argv=None) -> int:
     c = sub.add_parser("check"); c.set_defaults(f=_cmd_check)
     sub.add_parser("politica").set_defaults(f=_cmd_politica)
     sub.add_parser("validar").set_defaults(f=_cmd_validar)
+    ix = sub.add_parser("indice"); ix.add_argument("--salida", default="seo/LEEME.md"); ix.add_argument("--comprobar", action="store_true"); ix.set_defaults(f=_cmd_indice)
     i = sub.add_parser("importar-cambios"); i.add_argument("fichero"); i.add_argument("--formato", choices=["registro-h2", "tabla-md"], required=True)
     i.add_argument("--salida", default="seo/cambios.jsonl"); i.set_defaults(f=_cmd_importar)
     a = p.parse_args(argv)

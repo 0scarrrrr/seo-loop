@@ -1,0 +1,21 @@
+README.md
+  s_4cb356b5aa084a::t_0f24aea1762889 14
+workflows/gsc-export.yml
+  s_4cb356b5aa084a::t_7d8efdfd2c490a 3,27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "957fab59a9eba39c3a8f243e148444b59e70dee0",
+  "prompts": {},
+  "sessions": {
+    "s_4cb356b5aa084a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "972b3f8d-74c4-4313-8d88-75c2172e6508",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Oscar Lacueva <oscar.lacueva@glovoapp.com>"
+    }
+  }
+}

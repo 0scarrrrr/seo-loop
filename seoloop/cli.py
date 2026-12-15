@@ -1,4 +1,4 @@
-"""seoloop export | analyze | measure RUTA FECHA | politica | validar | importar-cambios | check  (--config seo.config.json)"""
+"""seoloop export | analyze | measure RUTA FECHA | politica | validar | importar-cambios | check | geo  (--config seo.config.json)"""
 from __future__ import annotations
 
 import argparse
@@ -10,7 +10,7 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-from . import analyze, cambios, export, measure, politica
+from . import analyze, cambios, export, geo, measure, politica
 from .config import cargar
 
 
@@ -107,6 +107,14 @@ def _cmd_indice(a) -> int:
     return 0
 
 
+def _cmd_geo(a) -> int:
+    sitio = cargar(a.config)
+    rutas = geo.rutas_de_muestra(export.muestra(export.rutas_sitemap(sitio), a.paginas))
+    hallazgos = geo.auditar(sitio.dominio, rutas)
+    print(geo.informe_md(sitio.dominio, hallazgos, len(rutas)))
+    return 1 if any(h["gravedad"] == "error" for h in hallazgos) else 0
+
+
 def _cmd_check(a) -> int:
     sitio = cargar(a.config)
     s = export.sesion()
@@ -124,6 +132,7 @@ def main(argv=None) -> int:
     m = sub.add_parser("measure"); m.add_argument("ruta"); m.add_argument("fecha"); m.add_argument("--dias", type=int)
     m.add_argument("--csv"); m.add_argument("--rama", default="datos-seo"); m.set_defaults(f=_cmd_measure)
     c = sub.add_parser("check"); c.set_defaults(f=_cmd_check)
+    g = sub.add_parser("geo"); g.add_argument("--paginas", type=int, default=8); g.set_defaults(f=_cmd_geo)
     sub.add_parser("politica").set_defaults(f=_cmd_politica)
     sub.add_parser("validar").set_defaults(f=_cmd_validar)
     ix = sub.add_parser("indice"); ix.add_argument("--salida", default="seo/LEEME.md"); ix.add_argument("--comprobar", action="store_true"); ix.set_defaults(f=_cmd_indice)

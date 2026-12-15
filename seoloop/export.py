@@ -43,7 +43,8 @@ def consulta(s, propiedad, inicio, fin, dims):
 
 
 def _locs(url: str) -> list[str]:
-    with urllib.request.urlopen(url, timeout=30) as r:
+    req = urllib.request.Request(url, headers={"User-Agent": "seoloop/0.1 (+https://github.com/0scarrrrr/seo-loop)"})
+    with urllib.request.urlopen(req, timeout=30) as r:
         return re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", r.read().decode())
 
 

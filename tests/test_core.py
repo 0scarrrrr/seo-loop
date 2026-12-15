@@ -70,3 +70,16 @@ def test_medir_ventanas():
               for i in range(14)]
     r = measure.antes_despues(filas, "/a", cambio)
     assert r["antes"]["impresiones"] == 140 and r["despues"]["clics"] == 28 and r["fiable"]
+
+
+def test_extra_usa_su_propio_dominio(monkeypatch, tmp_path):
+    from seoloop import cli
+    llamadas = []
+    monkeypatch.setenv("GSC_SERVICE_ACCOUNT_JSON", "{}")
+    monkeypatch.setattr(cli.export, "sesion", lambda: object())
+    monkeypatch.setattr(cli.export, "exportar", lambda s, sit, salida, desde, fin: llamadas.append((sit.propiedad, sit.dominio, salida.name)))
+    c = tmp_path / "c.json"
+    c.write_text(json.dumps({"propiedad": "sc-domain:a.es", "dominio": "https://a.es",
+                             "extras": [{"propiedad": "sc-domain:b.com", "dominio": "https://b.com", "carpeta": "gsc-en"}]}))
+    cli.main(["--config", str(c), "export", str(tmp_path / "gsc")])
+    assert llamadas == [("sc-domain:a.es", "https://a.es", "gsc"), ("sc-domain:b.com", "https://b.com", "gsc-en")]

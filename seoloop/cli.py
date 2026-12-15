@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 from . import analyze, export, measure
@@ -22,7 +23,9 @@ def _cmd_export(a) -> int:
     export.exportar(s, sitio, Path(a.salida), a.desde, fin)
     for extra in sitio.extras:
         try:
-            export.exportar(s, sitio, Path(a.salida).parent / extra["carpeta"], a.desde, fin, propiedad=extra["propiedad"])
+            otro = replace(sitio, propiedad=extra["propiedad"], dominio=extra["dominio"].rstrip("/"),
+                           sitemap=extra.get("sitemap", sitio.sitemap), extras=[])
+            export.exportar(s, otro, Path(a.salida).parent / extra["carpeta"], a.desde, fin)
         except Exception as e:  # noqa: BLE001  una propiedad secundaria no tumba el job
             print(f"Aviso: no se pudo exportar {extra['propiedad']}: {e}")
     return 0

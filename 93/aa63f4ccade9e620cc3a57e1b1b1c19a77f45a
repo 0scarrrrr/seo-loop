@@ -1,0 +1,23 @@
+seoloop/cli.py
+  s_4cb356b5aa084a::t_0d0dadc8783418 90-109,129
+seoloop/politica.py
+  s_4cb356b5aa084a::t_6ff337c0f7b2bb 71-100
+tests/test_politica.py
+  s_4cb356b5aa084a::t_ff71be757cb88f 123-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "93aa63f4ccade9e620cc3a57e1b1b1c19a77f45a",
+  "prompts": {},
+  "sessions": {
+    "s_4cb356b5aa084a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "972b3f8d-74c4-4313-8d88-75c2172e6508",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Oscar Lacueva <oscar.lacueva@glovoapp.com>"
+    }
+  }
+}

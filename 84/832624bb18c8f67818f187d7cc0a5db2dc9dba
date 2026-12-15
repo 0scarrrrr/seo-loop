@@ -1,0 +1,44 @@
+seoloop/politica.py
+  s_4cb356b5aa084a::t_8d0b792fc8420c 1-70
+seoloop/config.py
+  s_4cb356b5aa084a::t_740a960ac22230 1-4,7,9,23-34,43-44,48-78,82-83,89-92
+seoloop/cambios.py
+  s_4cb356b5aa084a::t_0968fc79893ed3 1-83
+  s_4cb356b5aa084a::t_7786883b59c7a5 84
+README.md
+  s_4cb356b5aa084a::t_c9e3a7f961c5c2 10,18
+docs/politica.md
+  s_4cb356b5aa084a::t_23f0059462aac3 1-50
+examples/asistencia.seo.config.json
+  s_4cb356b5aa084a::t_4fd4eb57d7bb32 6-60
+examples/cartografo.seo.config.json
+  s_4cb356b5aa084a::t_b84e193d4101bd 7-10,12-19,21-64
+examples/tarot.seo.config.json
+  s_4cb356b5aa084a::t_f2ad9aa84c258f 7-52
+playbook/PRIMER-PASO.md
+  s_4cb356b5aa084a::t_edce87eb8cdc77 1-8
+seoloop/analyze.py
+  s_4cb356b5aa084a::t_8e379d6bf9d74c 7,12,26,38,109-131,134,137-144,151-154,159-163
+seoloop/cli.py
+  s_4cb356b5aa084a::t_c8bc85d57e9126 1,13,50-52,57-86,107-110
+seoloop/export.py
+  s_4cb356b5aa084a::t_28643ce64c4869 113-115
+tests/test_politica.py
+  s_4cb356b5aa084a::t_13d6566c5281bc 1-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "84832624bb18c8f67818f187d7cc0a5db2dc9dba",
+  "prompts": {},
+  "sessions": {
+    "s_4cb356b5aa084a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "972b3f8d-74c4-4313-8d88-75c2172e6508",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Oscar Lacueva <oscar.lacueva@glovoapp.com>"
+    }
+  }
+}

@@ -2,7 +2,7 @@
 name = "seoloop"
 version = "0.1.0"
 description = "Ciclo SEO medible a partir de Google Search Console: exportar, analizar, medir."
-requires-python = ">=3.10"
+requires-python = ">=3.9"
 dependencies = ["google-auth>=2", "requests>=2"]
 
 [project.optional-dependencies]

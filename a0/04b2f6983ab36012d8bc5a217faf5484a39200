@@ -1,0 +1,19 @@
+seoloop/cli.py
+  s_b5f87d148c5e82::t_776599718a3575 69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a004b2f6983ab36012d8bc5a217faf5484a39200",
+  "prompts": {},
+  "sessions": {
+    "s_b5f87d148c5e82": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_b5f87d148c5e82",
+        "model": "unknown"
+      },
+      "human_author": "Oscar Lacueva <oscar.lacueva@glovoapp.com>"
+    }
+  }
+}

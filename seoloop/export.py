@@ -14,10 +14,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
-from . import analyze
+from . import analyze, measure
 from .config import Sitio
 
 API = "https://searchconsole.googleapis.com"
+DIAS_SERIE = 120  # histórico mínimo por descarga: `measure` necesita los días anteriores al cambio
 SCOPE = "https://www.googleapis.com/auth/webmasters.readonly"
 
 
@@ -104,13 +105,14 @@ def exportar(s, sitio: Sitio, salida: Path, desde: str | None, fin: dt.date, pro
     salida.mkdir(parents=True, exist_ok=True)
     filas = consulta(s, propiedad, str(fin - dt.timedelta(days=27)), str(fin), ["query", "page"])
     (salida / "rendimiento_28d.json").write_text(json.dumps(filas, ensure_ascii=False, indent=0))
-    diario = consulta(s, propiedad, desde or str(fin - dt.timedelta(days=27)), str(fin), ["date", "page"])
+    diario = consulta(s, propiedad, desde or str(fin - dt.timedelta(days=DIAS_SERIE - 1)), str(fin), ["date", "page"])
     acumular_csv(salida / "paginas_diario.csv", diario)
     rutas = rutas_sitemap(sitio)
     elegidas = muestra(rutas, sitio.max_inspeccion)
     ix = inspeccionar(s, sitio, propiedad, elegidas)
     (salida / "indexacion.json").write_text(json.dumps(ix, ensure_ascii=False, indent=0))
     hoy = dt.date.today()
-    (salida / "resumen.md").write_text(analyze.resumen_md(sitio, str(hoy), filas, rutas, ix, len(elegidas)))
-    (salida / "hallazgos.json").write_text(json.dumps(analyze.hallazgos(sitio, filas, rutas, ix, hoy), ensure_ascii=False, indent=0))
+    serie = measure.leer_csv((salida / "paginas_diario.csv").read_text())
+    (salida / "resumen.md").write_text(analyze.resumen_md(sitio, str(hoy), filas, rutas, ix, len(elegidas), serie))
+    (salida / "hallazgos.json").write_text(json.dumps(analyze.hallazgos(sitio, filas, rutas, ix, hoy, serie), ensure_ascii=False, indent=0))
     print(f"OK {propiedad}: {len(filas)} filas, {len(rutas)} URLs del sitemap, {len(ix)} inspeccionadas.")

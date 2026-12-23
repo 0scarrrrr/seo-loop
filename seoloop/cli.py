@@ -36,7 +36,9 @@ def _cmd_analyze(a) -> int:
     d = Path(a.datos)
     filas = json.loads((d / "rendimiento_28d.json").read_text())
     ix = json.loads((d / "indexacion.json").read_text()) if (d / "indexacion.json").exists() else {}
-    print(analyze.resumen_md(sitio, str(dt.date.today()), filas, export.rutas_sitemap(sitio) if a.sitemap else [], ix))
+    csv_ = d / "paginas_diario.csv"
+    serie = measure.leer_csv(csv_.read_text()) if csv_.exists() else None
+    print(analyze.resumen_md(sitio, str(dt.date.today()), filas, export.rutas_sitemap(sitio) if a.sitemap else [], ix, diario=serie))
     return 0
 
 
@@ -53,7 +55,13 @@ def _cmd_measure(a) -> int:
     for k in ("antes", "despues"):
         v = r[k]
         print(f"{k:8} clics {v['clics']:4} · impr. {v['impresiones']:5} · CTR {v['ctr']:.1%} · pos. {v['posicion']:.1f}")
-    print("Fiable." if r["fiable"] else f"Pocas impresiones (< {u['min_impr_medir']} en alguna ventana): es ruido, esperar más datos.")
+    desde, hasta = r["datos"] or ("—", "—")
+    print({"ok": "Fiable.",
+           "pocos_datos": f"Pocas impresiones (< {u['min_impr_medir']} en alguna ventana): es ruido, esperar más datos.",
+           "aun_no": f"AÚN NO SE PUEDE MEDIR: la ventana «después» acaba el {r['despues_fin']} y hay datos hasta el {hasta}. "
+                     f"Repetir a partir del {r['despues_fin'] + dt.timedelta(days=3)}. No registres este resultado.",
+           "sin_historico": f"SIN HISTÓRICO: hacen falta datos desde el {r['antes_ini']} y empiezan el {desde}. "
+                            "Si el sitio ya existía, exporta con --desde; si no, este cambio no se puede medir."}[r["estado"]])
     conf = cambios.confusores(cambios.cargar(sitio.raiz / sitio.cambios), a.ruta, fecha, dias, u["margen_dias"])
     if conf:
         print(f"Confusores ({len(conf)}): otros cambios en la ventana que pueden explicar la diferencia:")

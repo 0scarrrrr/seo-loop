@@ -15,7 +15,9 @@ ACCION_DE = {
     "fuera_primera": "cambiar_cuerpo",
     "pos_5_20": "cambiar_cuerpo",
     "sin_pagina": "crear_url",
+    "pos_mas_20": "cambiar_cuerpo",
     "sin_impresiones": "podar_o_redirigir",
+    "sin_impresiones_reciente": None,  # histórico corto: solo diagnóstico
     "no_indexada": None,
 }
 

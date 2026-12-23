@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   pytest:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # 3.9 no está en imágenes más nuevas
     timeout-minutes: 10
     strategy:
       matrix:

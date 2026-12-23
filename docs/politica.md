@@ -16,6 +16,7 @@ etiquetado, no borrado (así se acumula una cola para cuando se levante el bloqu
 
 ## 2. Vocabulario cerrado de acciones
 `crear_url`, `cambiar_snippet` (title/description/H1), `cambiar_cuerpo`, `mejorar_enlaces`, `podar_o_redirigir`, `idioma_nuevo`.
+El registro de cambios admite además `enlace_interno` y `pagina_noindex` (describen lo hecho; la política no las regula).
 Cada tipo de hallazgo implica una (p. ej. CTR bajo → `cambiar_snippet`; consulta sin página → `crear_url`). Sin diagnóstico: `no_indexada`.
 
 ## 3. `politica` en `seo.config.json`

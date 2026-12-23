@@ -100,24 +100,26 @@ def posicion_5_20(filas, u):
     return sorted(out, key=lambda f: -f["impressions"])
 
 
-def _mejor_por_consulta(filas):
+def _principal_por_consulta(filas):
+    """La página que más se muestra para cada consulta (a igualdad, la mejor situada)."""
     mejor: dict[str, dict] = {}
     for f in filas:
-        if f["query"] not in mejor or f["position"] < mejor[f["query"]]["position"]:
+        m = mejor.get(f["query"])
+        if not m or (f["impressions"], -f["position"]) > (m["impressions"], -m["position"]):
             mejor[f["query"]] = f
     return mejor.values()
 
 
 def sin_pagina(filas, u):
-    """Consulta cuya mejor página es una portada."""
-    out = [f for f in _mejor_por_consulta(filas)
+    """Consulta cuya página principal es una portada."""
+    out = [f for f in _principal_por_consulta(filas)
            if f["impressions"] >= u["min_impr_pos"] and PORTADA.match(ruta(f["page"]))]
     return sorted(out, key=lambda f: -f["impressions"])
 
 
 def posicion_mas_20(filas, u):
     """Consulta con página propia pero pasada la posición 20."""
-    out = [f for f in _mejor_por_consulta(filas)
+    out = [f for f in _principal_por_consulta(filas)
            if f["impressions"] >= u["min_impr_pos"] and f["position"] > 20 and not PORTADA.match(ruta(f["page"]))]
     return sorted(out, key=lambda f: -f["impressions"])
 

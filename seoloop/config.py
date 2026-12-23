@@ -29,6 +29,8 @@ ACCIONES = {
     "podar_o_redirigir": "fusionar, redirigir (301) o retirar una página",
     "idioma_nuevo": "abrir un idioma o mercado nuevo",
 }
+# Admitidas además en el registro de cambios: describen lo que se hizo, pero ningún hallazgo las pide ni la política las regula.
+ACCIONES_SOLO_REGISTRO = ("enlace_interno", "pagina_noindex")
 ESTADOS = ("permitida", "bloqueada", "requiere_dueno")
 EJECUCION = ("humano", "agente_con_pr", "agente_directo")
 

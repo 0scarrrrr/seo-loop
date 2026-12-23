@@ -9,6 +9,7 @@ import datetime as dt
 import json
 import os
 import re
+import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -29,10 +30,28 @@ def sesion(info_json: str | None = None):
     return AuthorizedSession(service_account.Credentials.from_service_account_info(info, scopes=[SCOPE]))
 
 
+ESPERAS = (2, 8, 30)  # segundos entre reintentos
+REINTENTABLES = (429, 500, 502, 503, 504)
+
+
+def publicar(s, url, **kw):
+    """POST con reintentos ante fallos pasajeros (cuota por minuto, errores 5xx, red)."""
+    for espera in (*ESPERAS, None):
+        try:
+            r = s.post(url, timeout=60, **kw)
+        except OSError:
+            if espera is None:
+                raise
+        else:
+            if r.status_code not in REINTENTABLES or espera is None:
+                return r
+        time.sleep(espera)
+
+
 def consulta(s, propiedad, inicio, fin, dims):
     filas, start = [], 0
     while True:
-        r = s.post(f"{API}/webmasters/v3/sites/{quote(propiedad, safe='')}/searchAnalytics/query",
+        r = publicar(s, f"{API}/webmasters/v3/sites/{quote(propiedad, safe='')}/searchAnalytics/query",
                    json={"startDate": inicio, "endDate": fin, "dimensions": dims, "rowLimit": 25000, "startRow": start})
         r.raise_for_status()
         lote = r.json().get("rows", [])
@@ -69,8 +88,8 @@ def inspeccionar(s, sitio: Sitio, propiedad, rutas, hilos=8):
     """URL Inspection API (cuota 2.000/día y 600/min por propiedad)."""
     def una(r_):
         try:
-            r = s.post(f"{API}/v1/urlInspection/index:inspect", timeout=60,
-                       json={"inspectionUrl": sitio.dominio + r_, "siteUrl": propiedad})
+            r = publicar(s, f"{API}/v1/urlInspection/index:inspect",
+                         json={"inspectionUrl": sitio.dominio + r_, "siteUrl": propiedad})
         except OSError as e:
             print(f"Sin inspeccionar {r_}: {type(e).__name__}", flush=True)
             return r_, None

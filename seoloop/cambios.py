@@ -13,7 +13,7 @@ import json
 import re
 from pathlib import Path
 
-from .config import ACCIONES
+from .config import ACCIONES, ACCIONES_SOLO_REGISTRO
 
 
 def cargar(ruta: Path, estricto: bool = True) -> list[dict]:
@@ -26,7 +26,7 @@ def cargar(ruta: Path, estricto: bool = True) -> list[dict]:
             continue
         c = json.loads(linea)
         dt.date.fromisoformat(c["fecha"])
-        if estricto and c.get("accion") and c["accion"] not in ACCIONES:
+        if estricto and c.get("accion") and c["accion"] not in (*ACCIONES, *ACCIONES_SOLO_REGISTRO):
             raise ValueError(f"{ruta}:{n}: acción desconocida «{c['accion']}»")
         out.append(c)
     return out

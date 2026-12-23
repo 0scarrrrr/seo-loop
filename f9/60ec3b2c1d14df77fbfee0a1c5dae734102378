@@ -1,0 +1,35 @@
+docs/politica.md
+  s_0b4cde07b74b84::t_58c91c301a358c 19
+pyproject.toml
+  s_0b4cde07b74b84::t_58c91c301a358c 3
+seoloop/cambios.py
+  s_0b4cde07b74b84::t_58c91c301a358c 16,29
+seoloop/export.py
+  s_0b4cde07b74b84::t_58c91c301a358c 12,33-50,54,91-92
+seoloop/config.py
+  s_0b4cde07b74b84::t_58c91c301a358c 32-33
+seoloop/__init__.py
+  s_0b4cde07b74b84::t_58c91c301a358c 1
+tests/test_medicion.py
+  s_0b4cde07b74b84::t_58c91c301a358c 4,54,61-93
+.github/workflows/tests.yml
+  s_0b4cde07b74b84::t_58c91c301a358c 1-23
+seoloop/analyze.py
+  s_0b4cde07b74b84::t_58c91c301a358c 103-104,107-108,114-115,122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f960ec3b2c1d14df77fbfee0a1c5dae734102378",
+  "prompts": {},
+  "sessions": {
+    "s_0b4cde07b74b84": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eb6efdb3-60c9-4356-9544-7c57056e95f8",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Oscar Lacueva <oscar.lacueva@glovoapp.com>"
+    }
+  }
+}

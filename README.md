@@ -24,10 +24,14 @@ pip install -e '.[dev]' && pytest
 ```
 
 ## Estado
-v0.1: núcleo extraído y con tests; el sitio origen aún usa sus propios scripts. Plan: `docs/plan-paquete-seo.md` de `web-tarot`.
+Núcleo extraído y con tests; el sitio origen aún usa sus propios scripts. Instala una versión fija (`…seo-loop.git@<etiqueta o SHA>`), no la punta de `main`. Plan: `docs/plan-paquete-seo.md` de `web-tarot`.
 
 ## Cómo leer los números
 - Totales y páginas salen de `paginas_diario.csv` (incluye las búsquedas anónimas); las consultas solo cubren una parte.
 - `export` descarga 120 días de serie diaria para que `measure` tenga el periodo anterior al cambio.
 - `measure` no concluye si la ventana posterior no ha terminado (`aun_no`) o falta el periodo anterior (`sin_historico`).
 - «Sin impresiones» solo implica poda con 90 días o más de histórico.
+- Con otros cambios en la ventana el resultado es «NO CONCLUYENTE», no «Fiable». `--ref` dice cuál de los cambios del día se mide.
+- `sin_datos` (ruta o consulta mal escrita) y `sin_linea_base` (página nueva) no son resultados.
+- `measure RUTA FECHA --consulta "texto"` mide una consulta (`consultas_diario.csv`); con RUTA `'*'`, en cualquier página.
+- `export` sale con error sin credencial, y avisa en `resumen.md` si fallan inspecciones de indexación.

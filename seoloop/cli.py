@@ -16,8 +16,8 @@ from .config import cargar
 
 def _cmd_export(a) -> int:
     if not os.environ.get("GSC_SERVICE_ACCOUNT_JSON"):
-        print("Sin GSC_SERVICE_ACCOUNT_JSON: nada que hacer.")
-        return 0
+        print("ERROR: falta GSC_SERVICE_ACCOUNT_JSON; no se ha exportado nada.", file=sys.stderr)
+        return 1
     sitio, s = cargar(a.config), export.sesion()
     fin = dt.date.today() - dt.timedelta(days=3)  # los datos tardan ~2-3 días
     export.exportar(s, sitio, Path(a.salida), a.desde, fin)
@@ -42,27 +42,44 @@ def _cmd_analyze(a) -> int:
     return 0
 
 
-def _cmd_measure(a) -> int:
+def _leer_serie(a, nombre: str) -> str:
     if a.csv:
-        texto = Path(a.csv).read_text(encoding="utf-8")
-    else:
-        texto = subprocess.run(["git", "show", f"origin/{a.rama}:gsc/paginas_diario.csv"], capture_output=True, text=True, check=True).stdout
+        p = Path(a.csv)
+        return (p if nombre == "paginas_diario.csv" else p.parent / nombre).read_text(encoding="utf-8")
+    return subprocess.run(["git", "show", f"origin/{a.rama}:gsc/{nombre}"], capture_output=True, text=True, check=True).stdout
+
+
+def _cmd_measure(a) -> int:
+    paginas = measure.leer_csv(_leer_serie(a, "paginas_diario.csv"))
+    filas = paginas
+    if a.consulta:
+        try:
+            filas = measure.filtrar_consulta(measure.leer_csv(_leer_serie(a, "consultas_diario.csv")), a.consulta)
+        except (OSError, subprocess.CalledProcessError):
+            print("Falta consultas_diario.csv: ejecuta `seoloop export` con esta versión. No registres este resultado.")
+            return 1
     sitio = cargar(a.config)
     u = sitio.umbrales
     dias = a.dias or u["dias_ventana"]
     fecha = dt.date.fromisoformat(a.fecha)
-    r = measure.antes_despues(measure.leer_csv(texto), a.ruta, fecha, dias, u["margen_dias"], u["min_impr_medir"])
+    r = measure.antes_despues(filas, a.ruta, fecha, dias, u["margen_dias"], u["min_impr_medir"], cobertura=paginas)
     for k in ("antes", "despues"):
         v = r[k]
         print(f"{k:8} clics {v['clics']:4} · impr. {v['impresiones']:5} · CTR {v['ctr']:.1%} · pos. {v['posicion']:.1f}")
     desde, hasta = r["datos"] or ("—", "—")
-    print({"ok": "Fiable.",
+    conf = cambios.confusores(cambios.cargar(sitio.raiz / sitio.cambios, estricto=False), a.ruta, fecha, dias, u["margen_dias"], a.ref)
+    ok = ("NO CONCLUYENTE: hay otros cambios en la ventana (abajo); no atribuyas la diferencia a este ni reviertas por ella."
+          if conf else "Fiable.")
+    print({"ok": ok,
            "pocos_datos": f"Pocas impresiones (< {u['min_impr_medir']} en alguna ventana): es ruido, esperar más datos.",
            "aun_no": f"AÚN NO SE PUEDE MEDIR: la ventana «después» acaba el {r['despues_fin']} y hay datos hasta el {hasta}. "
                      f"Repetir a partir del {r['despues_fin'] + dt.timedelta(days=3)}. No registres este resultado.",
            "sin_historico": f"SIN HISTÓRICO: hacen falta datos desde el {r['antes_ini']} y empiezan el {desde}. "
-                            "Si el sitio ya existía, exporta con --desde; si no, este cambio no se puede medir."}[r["estado"]])
-    conf = cambios.confusores(cambios.cargar(sitio.raiz / sitio.cambios), a.ruta, fecha, dias, u["margen_dias"])
+                            "Si el sitio ya existía, exporta con --desde; si no, este cambio no se puede medir.",
+           "sin_datos": "SIN DATOS: ni una impresión en toda la serie. Revisa que la ruta o la consulta estén bien escritas. "
+                        "No registres este resultado.",
+           "sin_linea_base": "SIN LÍNEA BASE: no había impresiones antes del cambio (¿página nueva?). "
+                             "Se puede anotar lo de después, pero no una mejora."}[r["estado"]])
     if conf:
         print(f"Confusores ({len(conf)}): otros cambios en la ventana que pueden explicar la diferencia:")
         for c in conf:
@@ -138,7 +155,9 @@ def main(argv=None) -> int:
     e = sub.add_parser("export"); e.add_argument("salida"); e.add_argument("--desde"); e.set_defaults(f=_cmd_export)
     an = sub.add_parser("analyze"); an.add_argument("datos"); an.add_argument("--sitemap", action="store_true"); an.set_defaults(f=_cmd_analyze)
     m = sub.add_parser("measure"); m.add_argument("ruta"); m.add_argument("fecha"); m.add_argument("--dias", type=int)
-    m.add_argument("--csv"); m.add_argument("--rama", default="datos-seo"); m.set_defaults(f=_cmd_measure)
+    m.add_argument("--csv"); m.add_argument("--rama", default="datos-seo")
+    m.add_argument("--consulta", help="medir una consulta (usa consultas_diario.csv); RUTA «*» = en cualquier página")
+    m.add_argument("--ref", help="texto de `ref` o `nota` del cambio medido, si hubo varios ese día"); m.set_defaults(f=_cmd_measure)
     c = sub.add_parser("check"); c.set_defaults(f=_cmd_check)
     g = sub.add_parser("geo"); g.add_argument("--paginas", type=int, default=8); g.set_defaults(f=_cmd_geo)
     sub.add_parser("politica").set_defaults(f=_cmd_politica)

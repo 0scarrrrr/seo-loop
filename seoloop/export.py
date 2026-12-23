@@ -84,20 +84,33 @@ def inspeccionar(s, sitio: Sitio, propiedad, rutas, hilos=8):
         return {r_: d for r_, d in g.map(una, rutas) if d}
 
 
-def acumular_csv(ruta_csv: Path, diario: list[dict]) -> None:
+def acumular_csv(ruta_csv: Path, diario: list[dict], consultas: bool = False) -> None:
+    """Acumula la serie diaria por página (o por consulta y página). Variantes de una URL con la misma ruta
+    (www, http, #ancla) se suman; lo descargado ahora sustituye a lo que hubiera de esa fecha y ruta."""
+    claves = ["fecha", "consulta", "pagina"] if consultas else ["fecha", "pagina"]
     previo = {}
     if ruta_csv.exists():
-        with ruta_csv.open() as fh:
+        with ruta_csv.open(encoding="utf-8") as fh:
             for f in csv.DictReader(fh):
-                previo[(f["fecha"], f["pagina"])] = f
+                previo[tuple(f[k] for k in claves)] = f
+    nuevo: dict = {}
     for f in diario:
-        p = urlparse(f["page"]).path
-        previo[(f["date"], p)] = {"fecha": f["date"], "pagina": p, "clics": f["clicks"],
-                                  "impresiones": f["impressions"], "posicion": round(f["position"], 2)}
-    with ruta_csv.open("w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=["fecha", "pagina", "clics", "impresiones", "posicion"])
+        fila = {"fecha": f["date"], "pagina": urlparse(f["page"]).path or "/"}
+        if consultas:
+            fila["consulta"] = f["query"]
+        k = tuple(fila[c] for c in claves)
+        a = nuevo.setdefault(k, {**fila, "clics": 0, "impresiones": 0, "pos_x_impr": 0.0})
+        a["clics"] += f["clicks"]
+        a["impresiones"] += f["impressions"]
+        a["pos_x_impr"] += f["position"] * f["impressions"]
+    for k, a in nuevo.items():
+        pos = a.pop("pos_x_impr")
+        a["posicion"] = round(pos / a["impresiones"], 2) if a["impresiones"] else 0.0
+        previo[k] = a
+    with ruta_csv.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=claves + ["clics", "impresiones", "posicion"])
         w.writeheader()
-        w.writerows(sorted(previo.values(), key=lambda x: (x["fecha"], x["pagina"])))
+        w.writerows(sorted(previo.values(), key=lambda x: tuple(x[c] for c in claves)))
 
 
 def exportar(s, sitio: Sitio, salida: Path, desde: str | None, fin: dt.date, propiedad: str | None = None) -> None:
@@ -105,14 +118,21 @@ def exportar(s, sitio: Sitio, salida: Path, desde: str | None, fin: dt.date, pro
     salida.mkdir(parents=True, exist_ok=True)
     filas = consulta(s, propiedad, str(fin - dt.timedelta(days=27)), str(fin), ["query", "page"])
     (salida / "rendimiento_28d.json").write_text(json.dumps(filas, ensure_ascii=False, indent=0))
-    diario = consulta(s, propiedad, desde or str(fin - dt.timedelta(days=DIAS_SERIE - 1)), str(fin), ["date", "page"])
-    acumular_csv(salida / "paginas_diario.csv", diario)
+    inicio = desde or str(fin - dt.timedelta(days=DIAS_SERIE - 1))
+    acumular_csv(salida / "paginas_diario.csv", consulta(s, propiedad, inicio, str(fin), ["date", "page"]))
+    acumular_csv(salida / "consultas_diario.csv", consulta(s, propiedad, inicio, str(fin), ["date", "query", "page"]), consultas=True)
     rutas = rutas_sitemap(sitio)
     elegidas = muestra(rutas, sitio.max_inspeccion)
     ix = inspeccionar(s, sitio, propiedad, elegidas)
-    (salida / "indexacion.json").write_text(json.dumps(ix, ensure_ascii=False, indent=0))
+    fallidas = len(elegidas) - len(ix)
+    if ix or not elegidas:  # si fallan todas, se conserva la inspección anterior
+        (salida / "indexacion.json").write_text(json.dumps(ix, ensure_ascii=False, indent=0))
     hoy = dt.date.today()
     serie = measure.leer_csv((salida / "paginas_diario.csv").read_text())
-    (salida / "resumen.md").write_text(analyze.resumen_md(sitio, str(hoy), filas, rutas, ix, len(elegidas), serie))
+    md = analyze.resumen_md(sitio, str(hoy), filas, rutas, ix, len(ix), serie)
+    if fallidas:
+        titulo, resto = md.split("\n", 1)
+        md = f"{titulo}\n\n> ⚠ Inspección de indexación fallida en {fallidas} de {len(elegidas)} URLs: «no indexadas» está incompleto.\n{resto}"
+    (salida / "resumen.md").write_text(md)
     (salida / "hallazgos.json").write_text(json.dumps(analyze.hallazgos(sitio, filas, rutas, ix, hoy, serie), ensure_ascii=False, indent=0))
     print(f"OK {propiedad}: {len(filas)} filas, {len(rutas)} URLs del sitemap, {len(ix)} inspeccionadas.")

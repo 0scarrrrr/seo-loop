@@ -16,7 +16,8 @@ from pathlib import Path
 from .config import ACCIONES
 
 
-def cargar(ruta: Path) -> list[dict]:
+def cargar(ruta: Path, estricto: bool = True) -> list[dict]:
+    """Con `estricto=False` una acción fuera del vocabulario no impide medir; `seoloop validar` sí la rechaza."""
     if not ruta.exists():
         return []
     out = []
@@ -25,7 +26,7 @@ def cargar(ruta: Path) -> list[dict]:
             continue
         c = json.loads(linea)
         dt.date.fromisoformat(c["fecha"])
-        if c.get("accion") and c["accion"] not in ACCIONES:
+        if estricto and c.get("accion") and c["accion"] not in ACCIONES:
             raise ValueError(f"{ruta}:{n}: acción desconocida «{c['accion']}»")
         out.append(c)
     return out
@@ -38,18 +39,25 @@ def afecta(cambio: dict, ruta: str) -> bool:
     return any(ruta.startswith(p[:-1]) if p.endswith("*") else ruta == p for p in paginas)
 
 
-def confusores(cambios: list[dict], ruta: str, fecha: dt.date, dias: int, margen: int) -> list[dict]:
+def el_medido(cambios: list[dict], ruta: str, fecha: dt.date, ref: str | None = None) -> dict | None:
+    """La entrada que se está midiendo. Con `ref` (texto de su `ref` o `nota`) o, si no, solo cuando no hay duda."""
+    c = [x for x in cambios if dt.date.fromisoformat(x["fecha"]) == fecha and x.get("paginas") and (ruta == "*" or afecta(x, ruta))]
+    if ref:
+        c = [x for x in c if ref.lower() in f"{x.get('ref', '')} {x.get('nota', '')}".lower()]
+    return c[0] if len(c) == 1 else None
+
+
+def confusores(cambios: list[dict], ruta: str, fecha: dt.date, dias: int, margen: int, ref: str | None = None) -> list[dict]:
     """Cambios que pueden contaminar la medición de `ruta` (cambio en `fecha`): dentro de la ventana, de esa página o de todo el sitio.
 
-    El propio cambio medido (misma fecha y que toca explícitamente esa página) no cuenta.
+    Solo se descarta el propio cambio medido; otro cambio del mismo día en la misma página sí cuenta.
     """
     ini, fin = fecha - dt.timedelta(days=dias), fecha + dt.timedelta(days=margen + dias - 1)
+    propio = el_medido(cambios, ruta, fecha, ref)
     out = []
     for c in cambios:
         f = dt.date.fromisoformat(c["fecha"])
-        if not (ini <= f <= fin) or not afecta(c, ruta):
-            continue
-        if f == fecha and c.get("paginas"):
+        if not (ini <= f <= fin) or not (ruta == "*" or afecta(c, ruta)) or c is propio:
             continue
         out.append(c)
     return sorted(out, key=lambda c: c["fecha"])

@@ -66,7 +66,7 @@ def _cmd_measure(a) -> int:
     if conf:
         print(f"Confusores ({len(conf)}): otros cambios en la ventana que pueden explicar la diferencia:")
         for c in conf:
-            alcance = ", ".join(c["paginas"]) if c.get("paginas") else ("alcance desconocido" if c.get("alcance") == "desconocido" else "todo el sitio")
+            alcance = (", ".join(c["paginas"]) if len(c["paginas"]) <= 3 else f"{len(c['paginas'])} páginas, incluida esta") if c.get("paginas") else ("alcance desconocido" if c.get("alcance") == "desconocido" else "todo el sitio")
             print(f"  - {c['fecha']} · {alcance} · {c.get('nota', '')}")
     return 0
 

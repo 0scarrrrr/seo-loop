@@ -25,3 +25,9 @@ pip install -e '.[dev]' && pytest
 
 ## Estado
 v0.1: núcleo extraído y con tests; el sitio origen aún usa sus propios scripts. Plan: `docs/plan-paquete-seo.md` de `web-tarot`.
+
+## Cómo leer los números
+- Totales y páginas salen de `paginas_diario.csv` (incluye las búsquedas anónimas); las consultas solo cubren una parte.
+- `export` descarga 120 días de serie diaria para que `measure` tenga el periodo anterior al cambio.
+- `measure` no concluye si la ventana posterior no ha terminado (`aun_no`) o falta el periodo anterior (`sin_historico`).
+- «Sin impresiones» solo implica poda con 90 días o más de histórico.

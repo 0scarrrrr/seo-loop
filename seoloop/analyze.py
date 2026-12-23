@@ -18,7 +18,9 @@ TEXTOS = {
         "ctr": "Primera página con CTR bajo (reescribir title/description)",
         "fuera": "Con impresiones pero fuera de la primera página (ganar posición: ampliar, enlazar, mejorar)",
         "pos": "Consultas en posición 5–20 (ampliar la página)",
-        "sin_pagina": "Consultas sin página propia (candidatas a crear)",
+        "sin_pagina": "Consultas que hoy recibe la portada (candidatas a página propia)",
+        "mas20": "Consultas pasada la posición 20 con página propia (reforzar esa página)",
+        "cobertura": "Las consultas cubren {p:.0%} de las impresiones (Google omite las anónimas): los totales y las páginas salen de la serie por página.",
         "sin_impr": "Páginas del sitemap sin impresiones", "no_idx": "Páginas no indexadas",
         "seg": "Por segmento", "ninguna": "_Ninguna._", "paginas": "Páginas con datos", "sitemap": "sitemap",
         "clics": "clics", "impr": "impresiones", "hoy": "hoy", "inspec": "indexación inspeccionada en",
@@ -30,7 +32,9 @@ TEXTOS = {
         "ctr": "First page with low CTR (rewrite title/description)",
         "fuera": "Impressions but off the first page (gain position: expand, link, improve)",
         "pos": "Queries at position 5–20 (expand the page)",
-        "sin_pagina": "Queries without their own page (candidates to create)",
+        "sin_pagina": "Queries currently landing on the home page (candidates for their own page)",
+        "mas20": "Queries past position 20 that already have a page (strengthen that page)",
+        "cobertura": "Queries cover {p:.0%} of impressions (Google omits anonymised ones): totals and pages come from the per-page series.",
         "sin_impr": "Sitemap pages with no impressions", "no_idx": "Pages not indexed",
         "seg": "By segment", "ninguna": "_None._", "paginas": "Pages with data", "sitemap": "sitemap",
         "clics": "clicks", "impr": "impressions", "hoy": "today", "inspec": "indexing inspected on",
@@ -39,6 +43,8 @@ TEXTOS = {
     },
 }
 POCOS_DATOS = 100  # impresiones totales por debajo de las cuales se avisa
+PORTADA = re.compile(r"^/([a-z]{2}(-[a-zA-Z]{2})?/)?$")  # «/», «/es/», «/pt-br/»
+DIAS_PARA_PODAR = 90  # sin este histórico, «sin impresiones» no justifica retirar nada
 
 
 def ruta(url: str) -> str:
@@ -58,6 +64,25 @@ def por_pagina(filas: list[dict]) -> dict[str, dict]:
             for r, a in acc.items()}
 
 
+def por_pagina_diario(diario: list[dict], dias: int | None = 28) -> dict[str, dict]:
+    """Como `por_pagina`, desde `paginas_diario.csv`, que sí incluye las búsquedas anónimas. `dias=None` = todo el histórico."""
+    if dias and diario:
+        corte = str(dt.date.fromisoformat(max(f["fecha"] for f in diario)) - dt.timedelta(days=dias - 1))
+        diario = [f for f in diario if f["fecha"] >= corte]
+    return por_pagina([{"page": f["pagina"], "clicks": int(f["clics"]), "impressions": int(f["impresiones"]),
+                        "position": float(f["posicion"])} for f in diario])
+
+
+def paginas_podables(rutas_sitemap, diario) -> set:
+    """Páginas sin una sola impresión en un histórico de al menos `DIAS_PARA_PODAR` días."""
+    if not diario:
+        return set()
+    fechas = [dt.date.fromisoformat(f["fecha"]) for f in diario]
+    if (max(fechas) - min(fechas)).days + 1 < DIAS_PARA_PODAR:
+        return set()
+    return set(sin_impresiones(rutas_sitemap, por_pagina_diario(diario, None)))
+
+
 def ctr_bajo(pag, u):
     out = [(r, d) for r, d in pag.items() if d["impressions"] >= u["min_impr_ctr"]
            and d["ctr"] < u["ctr_bajo"] and d["position"] <= u["pos_max_ctr"]]
@@ -75,14 +100,25 @@ def posicion_5_20(filas, u):
     return sorted(out, key=lambda f: -f["impressions"])
 
 
-def sin_pagina(filas, u):
-    """Consulta cuya mejor página es la portada o está pasada la posición 20."""
+def _mejor_por_consulta(filas):
     mejor: dict[str, dict] = {}
     for f in filas:
         if f["query"] not in mejor or f["position"] < mejor[f["query"]]["position"]:
             mejor[f["query"]] = f
-    out = [f for f in mejor.values()
-           if f["impressions"] >= u["min_impr_pos"] and (ruta(f["page"]) == "/" or f["position"] > 20)]
+    return mejor.values()
+
+
+def sin_pagina(filas, u):
+    """Consulta cuya mejor página es una portada."""
+    out = [f for f in _mejor_por_consulta(filas)
+           if f["impressions"] >= u["min_impr_pos"] and PORTADA.match(ruta(f["page"]))]
+    return sorted(out, key=lambda f: -f["impressions"])
+
+
+def posicion_mas_20(filas, u):
+    """Consulta con página propia pero pasada la posición 20."""
+    out = [f for f in _mejor_por_consulta(filas)
+           if f["impressions"] >= u["min_impr_pos"] and f["position"] > 20 and not PORTADA.match(ruta(f["page"]))]
     return sorted(out, key=lambda f: -f["impressions"])
 
 
@@ -106,9 +142,9 @@ def por_segmento(pag: dict, segmentos: dict[str, str]) -> dict[str, dict]:
     return out
 
 
-def hallazgos(sitio: Sitio, filas, rutas_sitemap, indexacion, hoy: dt.date) -> list[dict]:
+def hallazgos(sitio: Sitio, filas, rutas_sitemap, indexacion, hoy: dt.date, diario: list[dict] | None = None) -> list[dict]:
     """Todos los hallazgos con la acción que implican y su estado según la política (formato estándar `hallazgos.json`)."""
-    u, pag = sitio.umbrales, por_pagina(filas)
+    u, pag = sitio.umbrales, por_pagina_diario(diario) if diario else por_pagina(filas)
     out = []
 
     def add(tipo, ruta_, datos, consulta=None):
@@ -122,19 +158,23 @@ def hallazgos(sitio: Sitio, filas, rutas_sitemap, indexacion, hoy: dt.date) -> l
         add("pos_5_20", ruta(f["page"]), {k: f[k] for k in ("impressions", "clicks", "position")}, f["query"])
     for f in sin_pagina(filas, u):
         add("sin_pagina", ruta(f["page"]), {k: f[k] for k in ("impressions", "clicks", "position")}, f["query"])
+    for f in posicion_mas_20(filas, u):
+        add("pos_mas_20", ruta(f["page"]), {k: f[k] for k in ("impressions", "clicks", "position")}, f["query"])
+    podables = paginas_podables(rutas_sitemap, diario)
     for r in sin_impresiones(rutas_sitemap, pag):
-        add("sin_impresiones", r, {})
+        add("sin_impresiones" if r in podables else "sin_impresiones_reciente", r, {})
     for r, e in no_indexadas(indexacion):
         add("no_indexada", r, {"estado": e})
     return out
 
 
-def resumen_md(sitio: Sitio, fecha: str, filas, rutas_sitemap, indexacion, inspeccionadas: int | None = None) -> str:
+def resumen_md(sitio: Sitio, fecha: str, filas, rutas_sitemap, indexacion, inspeccionadas: int | None = None,
+               diario: list[dict] | None = None) -> str:
     t, u = TEXTOS[sitio.idioma_informe], sitio.umbrales
     hoy = dt.date.fromisoformat(fecha)
-    pag = por_pagina(filas)
+    pag = por_pagina_diario(diario) if diario else por_pagina(filas)
     total_impr = sum(d["impressions"] for d in pag.values())
-    H = hallazgos(sitio, filas, rutas_sitemap, indexacion, hoy)
+    H = hallazgos(sitio, filas, rutas_sitemap, indexacion, hoy, diario)
 
     def ev(tipo, ruta_):
         return politica.evaluar(sitio, tipo, ruta_, hoy)
@@ -146,6 +186,8 @@ def resumen_md(sitio: Sitio, fecha: str, filas, rutas_sitemap, indexacion, inspe
          f"{t['umbrales']}: CTR ≥ {u['min_impr_ctr']} impr. y < {u['ctr_bajo']:.0%}; pos. 5–20 ≥ {u['min_impr_pos']} impr.", "",
          f"{t['paginas']}: {len(pag)} · {t['sitemap']}: {len(rutas_sitemap)} · {t['clics']}: "
          f"{sum(d['clicks'] for d in pag.values())} · {t['impr']}: {total_impr}", ""]
+    if diario and total_impr:
+        L += [t["cobertura"].format(p=min(1.0, sum(f["impressions"] for f in filas) / total_impr)), ""]
     if total_impr < POCOS_DATOS:
         L += [f"> {t['poca']}", ""]
     if sitio.politica:
@@ -164,8 +206,10 @@ def resumen_md(sitio: Sitio, fecha: str, filas, rutas_sitemap, indexacion, inspe
     sec(t["fuera"], [f"- `{r}` · {d['impressions']} impr. · pos. {d['position']:.1f}{m('fuera_primera', r)}" for r, d in fuera_primera(pag, u)[:20]])
     sec(t["pos"], [f"- «{f['query']}» → `{ruta(f['page'])}` · {f['impressions']} impr. · pos. {f['position']:.1f}{m('pos_5_20', ruta(f['page']))}" for f in posicion_5_20(filas, u)[:30]])
     sec(t["sin_pagina"], [f"- «{f['query']}» · {f['impressions']} impr. · pos. {f['position']:.1f} · {t['hoy']}: `{ruta(f['page'])}`{m('sin_pagina', ruta(f['page']))}" for f in sin_pagina(filas, u)[:30]])
+    sec(t["mas20"], [f"- «{f['query']}» → `{ruta(f['page'])}` · {f['impressions']} impr. · pos. {f['position']:.1f}{m('pos_mas_20', ruta(f['page']))}" for f in posicion_mas_20(filas, u)[:30]])
     sin = sin_impresiones(rutas_sitemap, pag)
-    sec(f"{t['sin_impr']} ({len(sin)})", [f"- `{r}`{m('sin_impresiones', r)}" for r in sin[:30]] + ([f"- … {t['mas'].format(n=len(sin) - 30)}"] if len(sin) > 30 else []))
+    podables = paginas_podables(rutas_sitemap, diario)
+    sec(f"{t['sin_impr']} ({len(sin)})", [f"- `{r}`{m('sin_impresiones' if r in podables else 'sin_impresiones_reciente', r)}" for r in sin[:30]] + ([f"- … {t['mas'].format(n=len(sin) - 30)}"] if len(sin) > 30 else []))
     nota = f" ({t['inspec']} {inspeccionadas})" if inspeccionadas is not None else ""
     noidx = no_indexadas(indexacion)
     sec(f"{t['no_idx']} ({len(noidx)}){nota}", [f"- `{r}` · {e}" for r, e in noidx[:30]] + ([f"- … {t['mas'].format(n=len(noidx) - 30)}"] if len(noidx) > 30 else []))

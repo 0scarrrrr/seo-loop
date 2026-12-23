@@ -21,7 +21,18 @@ def antes_despues(filas, ruta, cambio, dias=None, margen=None, min_impr=None):
     min_impr = min_impr or UMBRALES["min_impr_medir"]
     a = ventana(filas, ruta, cambio - dt.timedelta(days=dias), cambio - dt.timedelta(days=1))
     d = ventana(filas, ruta, cambio + dt.timedelta(days=margen), cambio + dt.timedelta(days=margen + dias - 1))
-    return {"antes": a, "despues": d, "fiable": a["impresiones"] >= min_impr and d["impresiones"] >= min_impr}
+    fechas = [dt.date.fromisoformat(f["fecha"]) for f in filas]  # cobertura de los datos, de todo el sitio
+    antes_ini, despues_fin = cambio - dt.timedelta(days=dias), cambio + dt.timedelta(days=margen + dias - 1)
+    if not fechas or max(fechas) < despues_fin:
+        estado = "aun_no"
+    elif min(fechas) > antes_ini:
+        estado = "sin_historico"
+    elif a["impresiones"] < min_impr or d["impresiones"] < min_impr:
+        estado = "pocos_datos"
+    else:
+        estado = "ok"
+    return {"antes": a, "despues": d, "fiable": estado == "ok", "estado": estado, "antes_ini": antes_ini,
+            "despues_fin": despues_fin, "datos": (min(fechas), max(fechas)) if fechas else None}
 
 
 def leer_csv(texto: str):

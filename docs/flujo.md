@@ -13,7 +13,7 @@
 ## Qué es automático y qué no
 | Paso | Quién | Dónde corre | Estado |
 |---|---|---|---|
-| 1 Exportar Search Console a `datos-seo` | `seoloop export` | GitHub Actions (plantilla `workflows/gsc-export.yml`) o, si Actions no está disponible, `scripts/run-local.sh` en tu equipo | Actions bloqueado por facturación (15-dic-2026): se lanza a mano |
+| 1 Exportar Search Console a `datos-seo` | `seoloop export` | GitHub Actions (plantilla `workflows/gsc-export.yml`) o, si Actions no está disponible, `scripts/run-local.sh` en tu equipo | Si Actions no está disponible, la sesión del paso 3 exporta y sube ella la rama `datos-seo` |
 | 2 Hallazgos etiquetados por política | `seoloop` | mismo job | automático |
 | 3 Sesión de análisis y plan | un agente de Claude **por repo** | tarea programada de Claude (nube o local) o sesión abierta a mano | tarot: roles programados (`docs/seo-agentes.md`); asistencia y Cartógrafo: a mano |
 | 4 Ejecución | el mismo agente, **solo acciones permitidas** | el repo (PR o commit directo según `politica.ejecucion`) | según repo |

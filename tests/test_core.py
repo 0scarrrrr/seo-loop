@@ -83,3 +83,35 @@ def test_extra_usa_su_propio_dominio(monkeypatch, tmp_path):
                              "extras": [{"propiedad": "sc-domain:b.com", "dominio": "https://b.com", "carpeta": "gsc-en"}]}))
     cli.main(["--config", str(c), "export", str(tmp_path / "gsc")])
     assert llamadas == [("sc-domain:a.es", "https://a.es", "gsc"), ("sc-domain:b.com", "https://b.com", "gsc-en")]
+
+
+def _serie(fin, dias, pagina="/es/uno", impr=10, clics=1):
+    return [{"fecha": str(fin - dt.timedelta(days=i)), "pagina": pagina, "clics": str(clics), "impresiones": str(impr),
+             "posicion": "8"} for i in range(dias)]
+
+
+def test_totales_salen_de_la_serie_por_pagina():
+    serie = _serie(dt.date(2026, 12, 12), 40)
+    md = analyze.resumen_md(sitio(), "2026-12-15", FILAS, ["/es/uno"], {}, diario=serie)
+    assert "clics: 28 · impresiones: 280" in md and "Google omite las anónimas" in md
+
+
+def test_podar_solo_con_historico_largo():
+    s, hoy = sitio(), dt.date(2026, 12, 15)
+    for dias, tipo in ((40, "sin_impresiones_reciente"), (100, "sin_impresiones")):
+        H = analyze.hallazgos(s, FILAS, ["/nueva"], {}, hoy, _serie(dt.date(2026, 12, 12), dias))
+        assert [h["tipo"] for h in H if h["ruta"] == "/nueva"] == [tipo]
+
+
+def test_consultas_con_pagina_propia_no_piden_url_nueva():
+    assert {f["query"] for f in analyze.sin_pagina(FILAS, sitio().umbrales)} == {"c"}
+    assert {f["query"] for f in analyze.posicion_mas_20(FILAS, sitio().umbrales)} == {"b"}
+
+
+def test_medir_no_concluye_con_ventana_incompleta_o_sin_historico():
+    cambio = dt.date(2026, 11, 26)
+    corta = _serie(cambio + dt.timedelta(days=16), 60, "/a")
+    assert measure.antes_despues(corta, "/a", cambio, 28)["estado"] == "aun_no"
+    reciente = _serie(cambio + dt.timedelta(days=30), 40, "/a")
+    r = measure.antes_despues(reciente, "/a", cambio, 28)
+    assert r["estado"] == "sin_historico" and not r["fiable"]

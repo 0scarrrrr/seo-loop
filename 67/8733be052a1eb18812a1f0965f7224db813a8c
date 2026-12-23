@@ -1,0 +1,47 @@
+seoloop/export.py
+  s_0b4cde07b74b84::t_07fbbd1679ac54 87-90,93,95-96,98-111,113,121-123,127-129,132-136
+seoloop/cli.py
+  s_0b4cde07b74b84::t_07fbbd1679ac54 19-20,45,47-60,65,70-73,78-82,158-160
+README.md
+  s_0b4cde07b74b84::t_07fbbd1679ac54 27,34-37
+seoloop/cambios.py
+  s_0b4cde07b74b84::t_07fbbd1679ac54 42-50,53,56,60
+  s_0b4cde07b74b84::t_6159cfa6d70899 19-20,29
+scripts/run-local.sh
+  s_0b4cde07b74b84::t_07fbbd1679ac54 12,25-33,36
+seoloop/measure.py
+  s_0b4cde07b74b84::t_07fbbd1679ac54 18-24,28-32,34-36,40-41
+tests/test_medicion.py
+  s_0b4cde07b74b84::t_07fbbd1679ac54 1-49
+  s_0b4cde07b74b84::t_a0b20f71ebeb0d 50-60
+workflows/gsc-export.yml
+  s_0b4cde07b74b84::t_07fbbd1679ac54 39-41
+pyproject.toml
+  s_e62a1a77e5d57e::t_6b1c0200d3b21f 3
+seoloop/__init__.py
+  s_0b4cde07b74b84::t_9b4ea8dece47ff 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "678733be052a1eb18812a1f0965f7224db813a8c",
+  "prompts": {},
+  "sessions": {
+    "s_0b4cde07b74b84": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eb6efdb3-60c9-4356-9544-7c57056e95f8",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Oscar Lacueva <oscar.lacueva@glovoapp.com>"
+    },
+    "s_e62a1a77e5d57e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6f1946e-e91c-4e4c-87c1-18f2930301b4",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Oscar Lacueva <oscar.lacueva@glovoapp.com>"
+    }
+  }
+}

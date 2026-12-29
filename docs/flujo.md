@@ -22,6 +22,10 @@ El paquete **nunca** escribe páginas ni abre PRs de contenido: lo hacen los age
 tests) y bajo su política. Un repo congelado (Cartógrafo) llega hasta el paso 3: el plan queda escrito y los hallazgos bloqueados esperan.
 
 ## Reglas comunes de la sesión (paso 3)
+
+**Autonomía total (decisión del dueño, 29-dic-2026).** Los agentes deciden, escriben y publican también las entradas nuevas que tengan sentido
+(datos de búsqueda, cambio real o calendario), sin pedir aprobación. Sin fuente fiable no se publica el dato. El dueño recibe el aviso de lo
+publicado, con **el enlace de cada página publicada o cambiada**, y da su opinión después.
 Valen para todos los sitios; cada repo añade las suyas (tono, fuentes, control antes de publicar) y no copia estas.
 1. **Primero el sitio entero, luego las páginas.** Leer la tabla semana a semana de `resumen.md`. Si avisa de una caída general,
    no se revierte ni se culpa a un cambio de página por ella, y la semana se dedica a entenderla.

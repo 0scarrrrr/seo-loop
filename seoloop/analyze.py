@@ -25,6 +25,8 @@ TEXTOS = {
         "seg": "Por segmento", "ninguna": "_Ninguna._", "paginas": "Páginas con datos", "sitemap": "sitemap",
         "clics": "clics", "impr": "impresiones", "hoy": "hoy", "inspec": "indexación inspeccionada en",
         "poca": "Pocos datos: con estas cifras casi todo es ruido; no sacar conclusiones.",
+        "sem": "Todo el sitio, semana a semana", "sem_cab": "| Semana que empieza | Impresiones | Clics | Posición |",
+        "caida": "⚠ **Caída general**: la semana del {s} bajó un {p:.0%} en impresiones frente a la anterior. Mirar el sitio entero antes que las páginas sueltas.",
         "pol": "Política del repo", "pol_ok": "accionables hoy", "pol_no": "no accionables hoy", "mas": "y {n} más (ver hallazgos.json)",
     },
     "en": {
@@ -39,12 +41,16 @@ TEXTOS = {
         "seg": "By segment", "ninguna": "_None._", "paginas": "Pages with data", "sitemap": "sitemap",
         "clics": "clicks", "impr": "impressions", "hoy": "today", "inspec": "indexing inspected on",
         "poca": "Little data: at these volumes almost everything is noise; draw no conclusions.",
+        "sem": "Whole site, week by week", "sem_cab": "| Week starting | Impressions | Clicks | Position |",
+        "caida": "⚠ **Site-wide drop**: the week of {s} lost {p:.0%} of impressions against the one before. Look at the whole site before single pages.",
         "pol": "Repo policy", "pol_ok": "actionable today", "pol_no": "not actionable today", "mas": "and {n} more (see hallazgos.json)",
     },
 }
 POCOS_DATOS = 100  # impresiones totales por debajo de las cuales se avisa
 PORTADA = re.compile(r"^/([a-z]{2}(-[a-zA-Z]{2})?/)?$")  # «/», «/es/», «/pt-br/»
 DIAS_PARA_PODAR = 90  # sin este histórico, «sin impresiones» no justifica retirar nada
+SEMANAS = 8
+MIN_IMPR_CAIDA = 100  # con menos impresiones en la semana de partida, una caída es ruido
 
 
 def ruta(url: str) -> str:
@@ -71,6 +77,31 @@ def por_pagina_diario(diario: list[dict], dias: int | None = 28) -> dict[str, di
         diario = [f for f in diario if f["fecha"] >= corte]
     return por_pagina([{"page": f["pagina"], "clicks": int(f["clics"]), "impressions": int(f["impresiones"]),
                         "position": float(f["posicion"])} for f in diario])
+
+
+def por_semanas(diario: list[dict], n: int = SEMANAS) -> list[dict]:
+    """Totales del sitio en bloques de 7 días que acaban en el último día con datos. Solo bloques completos."""
+    if not diario:
+        return []
+    fechas = [dt.date.fromisoformat(f["fecha"]) for f in diario]
+    primero, ultimo = min(fechas), max(fechas)
+    out = []
+    for i in range(n - 1, -1, -1):
+        fin = ultimo - dt.timedelta(days=7 * i)
+        ini = fin - dt.timedelta(days=6)
+        if ini < primero:
+            continue
+        sel = [f for f, d in zip(diario, fechas) if ini <= d <= fin]
+        impr = sum(int(f["impresiones"]) for f in sel)
+        out.append({"inicio": ini, "impresiones": impr, "clics": sum(int(f["clics"]) for f in sel),
+                    "posicion": sum(float(f["posicion"]) * int(f["impresiones"]) for f in sel) / impr if impr else 0.0})
+    return out
+
+
+def caidas(semanas: list[dict]) -> list[tuple]:
+    """(inicio de la semana, fracción perdida) cuando las impresiones bajan a menos de la mitad de la semana anterior."""
+    return [(s["inicio"], 1 - s["impresiones"] / a["impresiones"]) for a, s in zip(semanas, semanas[1:])
+            if a["impresiones"] >= MIN_IMPR_CAIDA and s["impresiones"] < a["impresiones"] / 2]
 
 
 def paginas_podables(rutas_sitemap, diario) -> set:
@@ -192,6 +223,12 @@ def resumen_md(sitio: Sitio, fecha: str, filas, rutas_sitemap, indexacion, inspe
         L += [t["cobertura"].format(p=min(1.0, sum(f["impressions"] for f in filas) / total_impr)), ""]
     if total_impr < POCOS_DATOS:
         L += [f"> {t['poca']}", ""]
+    semanas = por_semanas(diario or [])
+    if len(semanas) > 1:
+        for ini, perdido in caidas(semanas):
+            L += [t["caida"].format(s=ini, p=perdido), ""]
+        L += [f"## {t['sem']}", t["sem_cab"], "|---|---|---|---|",
+              *(f"| {s['inicio']} | {s['impresiones']} | {s['clics']} | {s['posicion']:.1f} |" for s in semanas), ""]
     if sitio.politica:
         # Por acción y estado, sin contar los diagnósticos: un sitio con miles de páginas sin impresiones no debe tapar lo demás.
         cuenta: dict = defaultdict(lambda: defaultdict(int))

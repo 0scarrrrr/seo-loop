@@ -21,6 +21,18 @@
 El paquete **nunca** escribe páginas ni abre PRs de contenido: lo hacen los agentes de cada repo, con sus reglas (tono, YMYL, fuentes,
 tests) y bajo su política. Un repo congelado (Cartógrafo) llega hasta el paso 3: el plan queda escrito y los hallazgos bloqueados esperan.
 
+## Reglas comunes de la sesión (paso 3)
+Valen para todos los sitios; cada repo añade las suyas (tono, fuentes, control antes de publicar) y no copia estas.
+1. **Primero el sitio entero, luego las páginas.** Leer la tabla semana a semana de `resumen.md`. Si avisa de una caída general,
+   no se revierte ni se culpa a un cambio de página por ella, y la semana se dedica a entenderla.
+2. **Una vez al mes, mirar la estrategia**: qué tipo de página e idioma rinde, qué parar y qué viene en las próximas 8 semanas.
+   Con un solo agente lo hace él; con varios roles, uno de ellos (director) manda sobre los demás.
+3. **Nada se queda esperando una aprobación.** Lo permitido por la política se ejecuta; lo que es del dueño se le pide una vez y con claridad.
+4. **Vigilar resultados, no entregas**: que exista un informe o un PR no basta; lo decidido tiene que estar publicado.
+5. **Mensaje final al dueño**: primera línea `OK`, `NO OK` o `NECESITA ACCIÓN TUYA`, con « · » y una frase. `OK`: hecho o nada que
+   hacer. `NO OK`: algo falló y lo arreglan los agentes. `NECESITA ACCIÓN TUYA`: solo si únicamente él puede hacerlo. Después,
+   como máximo 5 líneas sin jerga.
+
 ## Dónde corre la sesión de Claude (paso 3)
 - **Nube** (tareas programadas de Claude): corre aunque tu equipo esté apagado; lee los datos desde GitHub (`datos-seo`), que por eso es una rama y no un fichero local.
 - **Local** (tareas programadas de la app de escritorio): solo corre con el equipo encendido y la app abierta.

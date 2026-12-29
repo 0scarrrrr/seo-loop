@@ -5,7 +5,8 @@ Claude (o personas) desde el repo de cada sitio. Extraído de `web-tarot` (tarot
 
 - `seoloop export SALIDA` descarga rendimiento, serie diaria por página y estado de indexación (muestreado) y escribe `resumen.md`.
 - `seoloop analyze DATOS` regenera el resumen en local.
-- `seoloop measure RUTA AAAA-MM-DD` compara N días antes y después de un cambio y avisa si hay pocas impresiones.
+- `seoloop measure RUTA AAAA-MM-DD` compara N días antes y después de un cambio; avisa si hay pocas impresiones o si el resto del sitio se movió igual.
+- `resumen.md` incluye el sitio entero semana a semana y avisa de caídas generales.
 - `seoloop check` comprueba que la cuenta de servicio ve la propiedad.
 - `seoloop geo [--paginas N]` comprueba la visibilidad en asistentes de IA con lo que el sitio sirve (sin datos externos): `robots.txt` (bots de IA permitidos), `llms.txt`, y en una muestra del sitemap texto en el HTML, JSON-LD válido, title/description/canonical/`lang`/un H1 y fechas en los artículos. Sale con código 1 si hay errores. No mide citas en los motores: con poco tráfico sería ruido.
 - `seoloop politica` imprime qué acciones se pueden hacer hoy; `seoloop validar` comprueba la configuración; `seoloop importar-cambios` siembra `seo/cambios.jsonl` desde registros antiguos.

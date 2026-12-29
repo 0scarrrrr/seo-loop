@@ -66,10 +66,17 @@ def _cmd_measure(a) -> int:
     for k in ("antes", "despues"):
         v = r[k]
         print(f"{k:8} clics {v['clics']:4} · impr. {v['impresiones']:5} · CTR {v['ctr']:.1%} · pos. {v['posicion']:.1f}")
+    if a.ruta != "*":
+        for k in ("antes", "despues"):
+            v = r[f"resto_{k}"]
+            print(f"resto del sitio, {k:8} clics {v['clics']:4} · impr. {v['impresiones']:5} · pos. {v['posicion']:.1f}")
     desde, hasta = r["datos"] or ("—", "—")
     conf = cambios.confusores(cambios.cargar(sitio.raiz / sitio.cambios, estricto=False), a.ruta, fecha, dias, u["margen_dias"], a.ref)
     ok = ("NO CONCLUYENTE: hay otros cambios en la ventana (abajo); no atribuyas la diferencia a este ni reviertas por ella."
           if conf else "Fiable.")
+    if r["sitio_movido"]:
+        ok = ("NO CONCLUYENTE: el resto del sitio también cambió mucho (menos de la mitad o más del doble de impresiones); "
+              "no atribuyas la diferencia a este cambio ni reviertas por ella.")
     print({"ok": ok,
            "pocos_datos": f"Pocas impresiones (< {u['min_impr_medir']} en alguna ventana): es ruido, esperar más datos.",
            "aun_no": f"AÚN NO SE PUEDE MEDIR: la ventana «después» acaba el {r['despues_fin']} y hay datos hasta el {hasta}. "

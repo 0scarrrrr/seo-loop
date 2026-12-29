@@ -18,6 +18,27 @@ def test_cambio_del_mismo_dia_es_confusor():
     assert cambios.confusores(lista[:1], "/a", CAMBIO, 28, 3) == []
 
 
+def test_caida_general_sale_arriba_del_resumen():
+    filas = serie("/a", ini=-28, fin=-7, impr=100) + serie("/a", ini=-7, fin=0, impr=10)
+    semanas = analyze.por_semanas(filas)
+    assert [s["impresiones"] for s in semanas] == [700, 700, 700, 70]
+    assert analyze.caidas(semanas) == [(CAMBIO - dt.timedelta(days=7), 0.9)]
+    assert analyze.caidas(analyze.por_semanas(serie(impr=1))) == []
+
+
+def test_si_cae_todo_el_sitio_no_es_concluyente(tmp_path, capsys):
+    (tmp_path / "c.json").write_text('{"propiedad": "p", "dominio": "https://x.com"}')
+    filas = serie("/a") + serie("/b", fin=0) + serie("/b", ini=0, impr=2)
+    with (tmp_path / "paginas_diario.csv").open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=["fecha", "pagina", "clics", "impresiones", "posicion"])
+        w.writeheader()
+        w.writerows(filas)
+    cli.main(["--config", str(tmp_path / "c.json"), "measure", "/a", str(CAMBIO), "--dias", "28",
+              "--csv", str(tmp_path / "paginas_diario.csv")])
+    salida = capsys.readouterr().out
+    assert "el resto del sitio también cambió" in salida and "Fiable." not in salida
+
+
 def test_ruta_mal_escrita_y_pagina_nueva_no_son_resultados():
     assert measure.antes_despues(serie(), "/no-existe", CAMBIO, 28)["estado"] == "sin_datos"
     filas = serie() + serie("/nueva", ini=1)

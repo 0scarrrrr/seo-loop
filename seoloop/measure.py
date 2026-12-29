@@ -7,6 +7,9 @@ import datetime as dt
 from .config import UMBRALES
 
 
+MIN_IMPR_RESTO = 100
+
+
 def ventana(filas, ruta, ini, fin):
     sel = [f for f in filas if f["pagina"] == ruta and ini <= dt.date.fromisoformat(f["fecha"]) <= fin]
     impr = sum(int(f["impresiones"]) for f in sel)
@@ -43,7 +46,12 @@ def antes_despues(filas, ruta, cambio, dias=None, margen=None, min_impr=None, co
         estado = "pocos_datos"
     else:
         estado = "ok"
-    return {"antes": a, "despues": d, "fiable": estado == "ok", "estado": estado, "antes_ini": antes_ini,
+    # El resto del sitio en las mismas ventanas: si cayó o subió parecido, el cambio de la página no lo explica.
+    resto = [{**f, "pagina": "resto"} for f in filas if ruta != "*" and f["pagina"] != ruta]
+    ra = ventana(resto, "resto", cambio - dt.timedelta(days=dias), cambio - dt.timedelta(days=1))
+    rd = ventana(resto, "resto", cambio + dt.timedelta(days=margen), cambio + dt.timedelta(days=margen + dias - 1))
+    sitio_movido = ra["impresiones"] >= MIN_IMPR_RESTO and not 0.5 <= rd["impresiones"] / ra["impresiones"] <= 2
+    return {"resto_antes": ra, "resto_despues": rd, "sitio_movido": sitio_movido, "antes": a, "despues": d, "fiable": estado == "ok", "estado": estado, "antes_ini": antes_ini,
             "despues_fin": despues_fin, "datos": (min(fechas), max(fechas)) if fechas else None}
 
 
